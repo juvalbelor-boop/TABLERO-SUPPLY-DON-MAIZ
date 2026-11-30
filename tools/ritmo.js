@@ -14,7 +14,11 @@ const mes = ms.includes(p.rt_mes) ? p.rt_mes : cr[cr.length - 1] || ms[0];
 return { mes, p, R: R.filter((r) => r.mes === mes && pasa(r, p, sin)) }; };
 // Real = solo lo facturado en las líneas del forecast del mes (fl = 1), como el comparativo del gerente; lo demás es 'fuera del forecast'.
 const sum = (v) => ({ fc: d3.sum(v, (r) => r.fc), real: d3.sum(v, (r) => (r.fl === 0 ? 0 : r.real)), kg: d3.sum(v, (r) => (r.fl === 0 ? 0 : r.kg || 0)), fuera: d3.sum(v, (r) => (r.fl === 0 ? r.real : 0)),
-vf: d3.sum(v, (r) => (r.fl === 0 ? 0 : r.vf || 0)), vfFuera: d3.sum(v, (r) => (r.fl === 0 ? r.vf || 0 : 0)), kgFuera: d3.sum(v, (r) => (r.fl === 0 ? r.kg || 0 : 0)) });
+vf: d3.sum(v, (r) => (r.fl === 0 ? 0 : r.vf || 0)), vfFuera: d3.sum(v, (r) => (r.fl === 0 ? r.vf || 0 : 0)), kgFuera: d3.sum(v, (r) => (r.fl === 0 ? r.kg || 0 : 0)),
+// MAPE ponderado (WMAPE, aprobado 30-nov): Σ |real − forecast| de cada línea del forecast (cliente + bodega + referencia) ÷ Σ forecast.
+ae: d3.sum(v, (r) => (r.fl === 0 ? 0 : Math.abs((r.real || 0) - (r.fc || 0)))) });
+const mape = (o) => (o.fc > 0 ? o.ae / o.fc : null);
+const mp = (v) => (v == null ? '—' : DM.f1.format(v * 100) + ' %');
 const mill = (v) => '$' + DM.f1.format(v / 1e6) + ' mill.';
 const pct = (o) => (o.fc > 0 ? o.real / o.fc : null);
 const u = (v) => DM.f0.format(Math.round(v)), sg = (v) => (Math.round(v) > 0 ? '+' : Math.round(v) < 0 ? '−' : '') + u(Math.abs(v));
@@ -29,19 +33,28 @@ if (mes < ym) return 1; if (mes > ym) return 0; return d3.sum(c.filter((r) => r.
 const grp = (R, key) => d3.rollups(R, sum, (r) => r[key]).map(([k, o]) => ({ k, ...o })).sort((a, b) => b.fc - a.fc || b.real - a.real);
 const bars = (el, items, label) => {
 el.replaceChildren(); if (!items.length) return;
-const W = el.clientWidth, H = 330, ml = 54, svg = d3.select(el).append('svg').attr('width', '100%').attr('viewBox', `0 0 ${W} ${H}`).attr('role', 'img').attr('aria-label', label);
-const x0 = d3.scaleBand(items.map((d) => d.k), [ml, W - 8]).padding(0.22), x1 = d3.scaleBand(['fc', 'real'], [0, x0.bandwidth()]).padding(0.06);
-const rot = Math.max(...items.map((d) => DM.textW(svg, NS.nom(d.k), 'dm-axis-t'))) + 6 > x0.step(), MB = rot ? 78 : 40;
-const y = d3.scaleLinear([0, (d3.max(items, (d) => Math.max(d.fc, d.real)) || 1) * 1.18], [H - MB, 30]).nice();
+// Barras agrupadas: forecast (naranja) y real (azul), puntas redondeadas, 2 px entre barras, valor encima de cada barra y el % de cumplimiento en una etiqueta de color.
+const W = el.clientWidth, H = 360, ml = 56, mt = 46, svg = d3.select(el).append('svg').attr('width', '100%').attr('viewBox', `0 0 ${W} ${H}`).attr('role', 'img').attr('aria-label', label);
+const x0 = d3.scaleBand(items.map((d) => d.k), [ml, W - 8]).paddingInner(0.3).paddingOuter(0.12), x1 = d3.scaleBand(['fc', 'real'], [0, x0.bandwidth()]).paddingInner(0.04);
+const rot = Math.max(...items.map((d) => DM.textW(svg, NS.nom(d.k), 'dm-axis-t'))) + 6 > x0.step(), MB = rot ? 80 : 42;
+const y = d3.scaleLinear([0, (d3.max(items, (d) => Math.max(d.fc, d.real)) || 1) * 1.08], [H - MB, mt]).nice();
 svg.append('g').attr('transform', `translate(${ml},0)`).call(d3.axisLeft(y).ticks(5).tickSize(-(W - ml - 8)).tickFormat((v) => DM.fc.format(v))).call(DM.cleanAxis).call((g) => g.select('.domain').remove())
+.call((g) => g.selectAll('.tick line').style('stroke', 'var(--cds-chart-grid)').style('stroke-dasharray', '3 4'))
 .selectAll('text').style('font-weight', 700).style('fill', 'var(--color-fg)');
-const g = svg.append('g').attr('transform', `translate(0,${H - MB})`).call(d3.axisBottom(x0).tickSize(0).tickPadding(8).tickFormat((k) => NS.nom(k))).call(DM.cleanAxis);
-g.selectAll('text').style('font-weight', 800).style('font-size', '12px').style('fill', 'var(--color-fg)');
+const g = svg.append('g').attr('transform', `translate(0,${H - MB})`).call(d3.axisBottom(x0).tickSize(0).tickPadding(10).tickFormat((k) => NS.nom(k))).call(DM.cleanAxis);
+g.select('.domain').style('stroke', 'var(--color-fg-muted)');
+g.selectAll('text').style('font-weight', 800).style('font-size', '13px').style('fill', 'var(--color-fg)');
 if (rot) g.selectAll('text').attr('text-anchor', 'end').attr('dx', '-0.4em').attr('dy', '0.5em').attr('transform', 'rotate(-30)');
-items.forEach((d) => { const gg = svg.append('g').attr('transform', `translate(${x0(d.k)},0)`), p = pct(d);
-[['fc', 'var(--dm-orange-2)'], ['real', 'var(--dm-green)']].forEach(([s, c]) => gg.append('rect').attr('x', x1(s)).attr('width', x1.bandwidth()).attr('y', y(d[s])).attr('height', y(0) - y(d[s])).attr('rx', 2).style('fill', c));
-gg.append('text').attr('class', 'dm-val dm-halo').attr('text-anchor', 'middle').attr('x', x0.bandwidth() / 2).attr('y', y(Math.max(d.fc, d.real)) - 12).style('font-weight', 800).style('font-size', '16px').style('fill', col(p))
-.text(p == null ? 'Sin fcst' : DM.f0.format(p * 100) + ' %'); });
+const top = (x, w, y0, y1) => { const h = y1 - y0, r = Math.min(4, w / 2, h); return `M${x},${y1}V${y0 + r}Q${x},${y0} ${x + r},${y0}H${x + w - r}Q${x + w},${y0} ${x + w},${y0 + r}V${y1}Z`; };
+const kfmt = (v) => (v >= 1e4 ? DM.f0.format(Math.round(v / 1e3)) + ' k' : DM.f0.format(Math.round(v)));
+items.forEach((d) => { const gg = svg.append('g').attr('transform', `translate(${x0(d.k)},0)`), p = pct(d), bw = x1.bandwidth();
+[['fc', 'var(--dm-orange-2)'], ['real', 'var(--dm-green)']].forEach(([s, c]) => { if (!(d[s] > 0)) return;
+gg.append('path').attr('d', top(x1(s), bw, y(d[s]), y(0))).style('fill', c);
+if (bw >= 26) gg.append('text').attr('text-anchor', 'middle').attr('x', x1(s) + bw / 2).attr('y', y(d[s]) - 6).style('font-size', '11.5px').style('font-weight', 700).style('fill', 'var(--color-fg-muted)').text(kfmt(d[s])); });
+const yt = y(Math.max(d.fc, d.real)) - (bw >= 26 ? 24 : 8), txt = p == null ? 'Sin forecast' : DM.f0.format(p * 100) + ' %';
+const pw = DM.textW(svg, txt, 'dm-axis-t') * 1.35 + 18, cx = x0.bandwidth() / 2;
+gg.append('rect').attr('x', cx - pw / 2).attr('y', yt - 24).attr('width', pw).attr('height', 24).attr('rx', 12).style('fill', col(p));
+gg.append('text').attr('text-anchor', 'middle').attr('x', cx).attr('y', yt - 7).style('font-size', '15px').style('font-weight', 800).style('fill', '#fff').text(txt); });
 const tip = DM.tipFor(el);
 svg.append('g').selectAll('rect').data(items).join('rect').attr('x', (d) => x0(d.k)).attr('width', x0.bandwidth()).attr('y', 0).attr('height', H - MB).attr('fill', 'transparent')
 .on('mousemove', (e, d) => DM.showTip(tip, el, x0(d.k) + x0.bandwidth() / 2, 30, [NS.nom(d.k), 'Forecast: ' + u(d.fc), 'Real: ' + u(d.real), 'Cumplimiento: ' + pt(pct(d)), 'Desviación: ' + sg(d.real - d.fc)]))
@@ -54,7 +67,7 @@ c(o.fc > 0 ? (fa > 0 ? u(fa) : 'Cumplido') : '—', 'lc-n', o.fc > 0 ? (fa > 0 ?
 if (desv) { const dv = Math.round(o.real - o.fc); c(sg(dv), 'lc-n', dv < 0 ? 'var(--dm-crit)' : dv > 0 ? 'var(--dm-ok)' : null); } return c; };
 const btn = (set, key, txt, redraw) => { const open = set.has(key), b = document.createElement('button'); b.type = 'button'; b.className = 'iv-exp'; b.textContent = open ? '−' : '+';
 b.setAttribute('aria-expanded', String(open)); b.setAttribute('aria-label', (open ? 'Ocultar ' : 'Ver ') + txt); b.onclick = () => { if (open) set.delete(key); else set.add(key); redraw(); }; return b; };
-return { all, V, meses, sel, sum, pct, u, sg, pt, col, mesL, como, grp, bars, celdas, btn, lab, KS, norm, mill };
+return { all, V, meses, sel, sum, pct, mape, mp, u, sg, pt, col, mesL, como, grp, bars, celdas, btn, lab, KS, norm, mill };
 })();
 if (!window.RTopen || !window.RTopen.cli || !window.RTopen.ref) window.RTopen = { cli: new Set(), ref: new Set() };
 // Filtros con buscador: <input type="search" list=…> en la página; aquí se dibujan las opciones (datalist) y se escucha el cambio.
@@ -74,14 +87,13 @@ tile('Total facturado', RT.mill(t.vf + t.vfFuera), 'Incluye ' + RT.mill(t.vfFuer
 });
 dash.draw('rt-canal', (el) => { const s = RT.sel(); if (!s) { DM.fail(el, dash.data('ritmo').status); return; } RT.bars(el, RT.grp(s.R, 'canal').filter((o) => o.fc > 0), 'Forecast vs real por canal'); });
 // Tabla 1 · por canal, con "Cómo vamos" y brecha (cumplimiento − cómo vamos).
-const rtCv = (tr, o, cv, c) => { const p = RT.pct(o); c(cv == null ? '—' : DM.f1.format(cv * 100) + ' %', 'lc-n');
-const b = p == null || cv == null ? null : p - cv; c(b == null ? '—' : (b >= 0 ? '+' : '−') + DM.f1.format(Math.abs(b) * 100) + ' pp', 'lc-n', b == null ? null : b >= 0 ? 'var(--dm-ok)' : 'var(--dm-crit)'); };
+const rtCv = (tr, o, cv, c) => { c(cv == null ? '—' : DM.f1.format(cv * 100) + ' %', 'lc-n'); c(RT.mp(RT.mape(o)), 'lc-n'); };
 const rtF1 = (tr, o, nom, cv) => { const c = (t, k, st) => { const td = document.createElement('td'); if (k) td.className = k; td.textContent = t; if (st) td.style.color = st; tr.append(td); return td; };
 const p = RT.pct(o), fa = Math.round(o.fc - o.real); c(nom, 'lc-ref'); c(RT.u(o.fc), 'lc-n'); c(RT.u(o.real), 'lc-n'); c(RT.pt(p), 'lc-n', RT.col(p));
 c(fa > 0 ? RT.u(fa) : 'Cumplido', 'lc-n', fa > 0 ? 'var(--dm-crit)' : 'var(--dm-ok)'); c(RT.u(o.kg + o.kgFuera), 'lc-n'); rtCv(tr, o, cv, c); };
 const rtF2 = (tr, o, pre) => { const c = (t, k, st) => { const td = document.createElement('td'); if (k) td.className = k; td.textContent = t; if (st) td.style.color = st; tr.append(td); return td; };
 pre(c); const p = RT.pct(o), fa = Math.round(o.fc - o.real); c(RT.u(o.fc), 'lc-n'); c(RT.u(o.real), 'lc-n'); c(RT.pt(p), 'lc-n', RT.col(p));
-c(o.fc > 0 ? (fa > 0 ? RT.u(fa) : 'Cumplido') : '—', 'lc-n', o.fc > 0 ? (fa > 0 ? 'var(--dm-crit)' : 'var(--dm-ok)') : null); c(RT.u(o.kg + o.kgFuera), 'lc-n'); };
+c(o.fc > 0 ? (fa > 0 ? RT.u(fa) : 'Cumplido') : '—', 'lc-n', o.fc > 0 ? (fa > 0 ? 'var(--dm-crit)' : 'var(--dm-ok)') : null); c(RT.u(o.kg + o.kgFuera), 'lc-n'); c(RT.mp(RT.mape(o)), 'lc-n'); };
 dash.draw('rt-t1', (tb) => { tb.replaceChildren(); const s = RT.sel(); if (!s) return;
 RT.grp(s.R, 'canal').filter((o) => o.fc > 0).forEach((o) => { const tr = document.createElement('tr'); tr.className = 'lc-row'; rtF1(tr, o, NS.nom(o.k), RT.como(s.mes, [o.k])); tb.append(tr); }); });
 // Total = todo lo facturado de la selección, igual que las tarjetas (incluye los kilos de canales sin forecast, que no se listan).
@@ -105,9 +117,11 @@ const rtT3 = (tb) => { tb.replaceChildren(); const s = RT.sel(); if (!s) return;
 document.querySelectorAll('input.rt-qt').forEach((i) => { if (document.activeElement !== i) i.value = s.p.rt_tq || ''; });
 d3.rollups(rtTq(s), (v) => v, (r) => r.ref).map(([k, v]) => ({ k, v, desc: v[0].desc, seg: v[0].seg, ...RT.sum(v) })).sort((a, b) => b.fc - a.fc || b.real - a.real).forEach((o) => {
 const tr = document.createElement('tr'); tr.className = 'lc-row';
-RT.celdas(tr, o, (c) => { c('', 'lc-c').append(RT.btn(O, o.k, 'clientes y bodegas de ' + o.k, () => rtT3(tb))); c(o.k, 'lc-ref'); c(o.desc).title = o.desc; c(NS.nom(o.seg)); }, true); tb.append(tr);
-if (O.has(o.k)) o.v.slice().sort((a, b) => b.fc - a.fc || b.real - a.real).forEach((x) => { const ch = document.createElement('tr'); ch.className = 'iv-child';
-RT.celdas(ch, x, (c) => { c(''); c(RT.lab.cli(x) + ' — ' + x.bod, 'iv-city').colSpan = 3; }, true); tb.append(ch); }); }); };
+rtF2(tr, o, (c) => { c('', 'lc-c').append(RT.btn(O, o.k, 'clientes y bodegas de ' + o.k, () => rtT3(tb))); c(o.k, 'lc-ref'); c(o.desc).title = o.desc; c(NS.nom(o.seg)); }); tb.append(tr);
+if (O.has(o.k)) o.v.map((x) => ({ x, ...RT.sum([x]) })).sort((a, b) => b.fc - a.fc || b.real - a.real).forEach((y) => { const ch = document.createElement('tr'); ch.className = 'iv-child';
+rtF2(ch, y, (c) => { c(''); c(RT.lab.cli(y.x) + ' — ' + y.x.bod, 'iv-city').colSpan = 3; }); tb.append(ch); }); }); };
 dash.draw('rt-t', rtT3);
 dash.draw('rt-tot', (tf) => { tf.replaceChildren(); const s = RT.sel(); if (!s) return; const tr = document.createElement('tr');
-const R = rtTq(s); RT.celdas(tr, RT.sum(R), (c) => { c(''); c('Total · ' + new Set(R.map((r) => r.ref)).size + ' referencias').colSpan = 3; }, true); tf.append(tr); });
+const R = rtTq(s); rtF2(tr, RT.sum(R), (c) => { c(''); c('Total · ' + new Set(R.map((r) => r.ref)).size + ' referencias').colSpan = 3; }); tf.append(tr); });
+// Mes en los títulos.
+['rt-mes-t', 'rt-mes-t2'].forEach((n) => dash.draw(n, (el) => { const s = RT.sel(); el.textContent = s ? RT.mesL(s.mes) : ''; }));

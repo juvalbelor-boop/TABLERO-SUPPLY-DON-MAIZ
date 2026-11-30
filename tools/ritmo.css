@@ -39,6 +39,9 @@
 #rt-t1 { display: flex; flex-direction: column; }
 #rt-t1 .lc-box { flex: 1; display: flex; }
 #rt-t1 .lc-table { height: 100%; }
+#ritmo .dm-h2.rt-h { font-size: 1.3rem; font-weight: 700; color: var(--dm-green-dk); letter-spacing: -.005em; line-height: 1.3; margin-bottom: var(--cds-gap-sm); }
+#ritmo .rt-tmes { font-weight: 500; color: var(--color-fg-muted); }
+#rt-tabla .lc-table th.lc-n, #rt-tabla td.lc-n { white-space: nowrap; }
 #rt-t2 .lc-table { font-size: 14px; }
 #rt-t2 .lc-table th, #rt-t2 .lc-row td, #rt-t2 tfoot td { white-space: nowrap; padding: 8px 14px; }
 #rt-t2 .lc-table th.lc-n, #rt-t2 td.lc-n { width: 9rem; }
