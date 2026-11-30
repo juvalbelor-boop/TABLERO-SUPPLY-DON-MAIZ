@@ -11,6 +11,11 @@ const applyTab = () => {
 const inv = window.DMmain === 'inventarios';
 document.querySelectorAll('.dm-main-tab').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.main === window.DMmain || (GRUPOS[b.dataset.main] || []).includes(window.DMmain))));
 document.querySelectorAll('.pr-tab').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.sub === window.DMmain)));
+// Barra de subpestañas justo debajo de la pestaña principal activa (30-nov-2026)
+const gAct = grupoDe(window.DMmain);
+document.querySelectorAll('.dm-subbar .dm-sub').forEach((n) => { n.hidden = n.dataset.grupo !== gAct; if (n.hidden) return;
+const mb = document.querySelector(`.dm-main-tab[data-main="${n.dataset.grupo}"]`), bar = n.parentElement;
+if (mb && bar) { n.style.marginLeft = '0px'; const x = mb.getBoundingClientRect().left - bar.getBoundingClientRect().left; n.style.marginLeft = Math.max(0, Math.min(x, bar.clientWidth - n.offsetWidth)) + 'px'; } });
 document.querySelectorAll('.dm-main').forEach((p) => { p.hidden = p.id !== window.DMmain; });
 document.querySelectorAll('.dm-tab').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.tab === window.DMtab)));
 document.querySelectorAll('.dm-page').forEach((p) => { p.hidden = !inv || p.id !== window.DMtab; });

@@ -283,6 +283,12 @@ padding: var(--cds-pad-xs) .4rem; border-bottom: 2px solid var(--dm-orange); whi
 <button class="dm-main-tab" type="button" role="tab" data-main="produccion" aria-selected="false">Producción</button>
 <button class="dm-main-tab" type="button" role="tab" data-main="logistica" aria-selected="false">Logística</button>
 </nav>
+<div class="dm-subbar">
+<nav class="dm-tabs dm-sub" data-grupo="ns" hidden role="tablist" aria-label="Subpestañas de Nivel de servicio"><button class="pr-tab" type="button" role="tab" data-sub="ns" aria-selected="false">Nivel de servicio</button><button class="pr-tab" type="button" role="tab" data-sub="ritmo" aria-selected="false">Ritmo de venta</button></nav>
+<nav class="dm-tabs dm-sub" data-grupo="planeacion" hidden role="tablist" aria-label="Subpestañas de Planeación"><button class="pr-tab" type="button" role="tab" data-sub="inventarios" aria-selected="false">Inventario</button><button class="pr-tab" type="button" role="tab" data-sub="agotados" aria-selected="false">Agotados</button></nav>
+<nav class="dm-tabs dm-sub" data-grupo="produccion" hidden role="tablist" aria-label="Subpestañas de Producción"><button class="pr-tab" type="button" role="tab" data-sub="mps" aria-selected="false">MPS</button><button class="pr-tab" type="button" role="tab" data-sub="otif" aria-selected="false">OTIF</button></nav>
+<nav class="dm-tabs dm-sub" data-grupo="logistica" hidden role="tablist" aria-label="Subpestañas de Logística"><button class="pr-tab" type="button" role="tab" data-sub="gasto" aria-selected="false">Gasto logístico</button><button class="pr-tab" type="button" role="tab" data-sub="almmp" aria-selected="false">Almacén materia prima</button><button class="pr-tab" type="button" role="tab" data-sub="almcav" aria-selected="false">Almacén producto terminado (CAVAS)</button></nav>
+</div>
 
 <header class="dm-band" id="encabezado">
 <div class="dm-head">
@@ -323,7 +329,6 @@ padding: var(--cds-pad-xs) .4rem; border-bottom: 2px solid var(--dm-orange); whi
 
 <!-- Pestaña principal: Inventarios -->
 <section class="dm-main" id="inventarios" role="tabpanel">
-<nav class="dm-tabs" role="tablist" aria-label="Subpestañas de Planeación"><button class="pr-tab" type="button" role="tab" data-sub="inventarios" aria-selected="false">Inventario</button><button class="pr-tab" type="button" role="tab" data-sub="agotados" aria-selected="false">Agotados</button></nav>
 
 <!-- Pestaña 1 -->
 <section class="dm-page" id="general" role="tabpanel">
@@ -478,7 +483,6 @@ padding: var(--cds-pad-xs) .4rem; border-bottom: 2px solid var(--dm-orange); whi
 </div>
 </section>
 <section class="dm-main" id="agotados" role="tabpanel" hidden>
-<nav class="dm-tabs" role="tablist" aria-label="Subpestañas de Planeación"><button class="pr-tab" type="button" role="tab" data-sub="inventarios" aria-selected="false">Inventario</button><button class="pr-tab" type="button" role="tab" data-sub="agotados" aria-selected="false">Agotados</button></nav>
 <div class="dm-strip mo-bar">
 <div class="dm-filters">
 <div class="dm-field dm-ms" data-ms="ag_anios"><span class="dm-flabel">Año</span>
@@ -533,7 +537,6 @@ padding: var(--cds-pad-xs) .4rem; border-bottom: 2px solid var(--dm-orange); whi
 <p class="dm-note">En los gráficos por segmento, ciudad y canal, cada color es un año (leyenda arriba de cada gráfico). Los valores suman los meses elegidos en el filtro.</p>
 </section>
 <section class="dm-main" id="mps" role="tabpanel" hidden>
-<nav class="dm-tabs" role="tablist" aria-label="Subpestañas de Producción"><button class="pr-tab" type="button" role="tab" data-sub="mps" aria-selected="false">MPS</button><button class="pr-tab" type="button" role="tab" data-sub="otif" aria-selected="false">OTIF</button></nav>
 <div class="dm-strip mo-bar">
 <div class="dm-filters">
 <label class="dm-field"><span class="dm-flabel">Semana</span><select class="dm-select" data-draw="mps-sem" data-source="produccion mps mps_estado" aria-label="Semana del MPS"></select></label>
@@ -599,7 +602,6 @@ padding: var(--cds-pad-xs) .4rem; border-bottom: 2px solid var(--dm-orange); whi
 </section>
 
 <section class="dm-main" id="otif" role="tabpanel" hidden>
-<nav class="dm-tabs" role="tablist" aria-label="Subpestañas de Producción"><button class="pr-tab" type="button" role="tab" data-sub="mps" aria-selected="false">MPS</button><button class="pr-tab" type="button" role="tab" data-sub="otif" aria-selected="false">OTIF</button></nav>
 <div class="dm-strip mo-bar">
 <div class="dm-filters">
 <label class="dm-field"><span class="dm-flabel">Semana</span><select class="dm-select" data-draw="ot-sem" data-source="produccion mps mps_estado" aria-label="Semana de OTIF"></select></label>
@@ -704,7 +706,6 @@ padding: var(--cds-pad-xs) .4rem; border-bottom: 2px solid var(--dm-orange); whi
 </section>
 
 <section class="dm-main" id="ns" role="tabpanel" hidden>
-<nav class="dm-tabs" role="tablist" aria-label="Subpestañas de Nivel de servicio"><button class="pr-tab" type="button" role="tab" data-sub="ns" aria-selected="false">Nivel de servicio</button><button class="pr-tab" type="button" role="tab" data-sub="ritmo" aria-selected="false">Ritmo de venta</button></nav>
 <div class="dm-strip mo-bar">
 <div class="dm-filters">
 <div class="dm-field dm-ms" data-ms="ns_anios"><span class="dm-flabel">Año</span>
@@ -751,7 +752,6 @@ padding: var(--cds-pad-xs) .4rem; border-bottom: 2px solid var(--dm-orange); whi
 </section>
 
 <section class="dm-main" id="ritmo" role="tabpanel" hidden>
-<nav class="dm-tabs" role="tablist" aria-label="Subpestañas de Nivel de servicio"><button class="pr-tab" type="button" role="tab" data-sub="ns" aria-selected="false">Nivel de servicio</button><button class="pr-tab" type="button" role="tab" data-sub="ritmo" aria-selected="false">Ritmo de venta</button></nav>
 <div class="dm-strip mo-bar"><div class="dm-filters">
 <label class="dm-field"><span class="dm-flabel">Mes</span><select class="dm-select" data-draw="rt-sel-mes" data-source="ritmo" aria-label="Mes del forecast"></select></label>
 <label class="dm-field"><span class="dm-flabel">Canal</span><input class="dm-select rt-q" type="search" data-k="canal" list="rt-l-canal" placeholder="Todos" aria-label="Canal"><datalist id="rt-l-canal" data-draw="rt-l-canal" data-source="ritmo"></datalist></label>
@@ -774,7 +774,6 @@ padding: var(--cds-pad-xs) .4rem; border-bottom: 2px solid var(--dm-orange); whi
 </section>
 
 <section class="dm-main" id="gasto" role="tabpanel" hidden>
-<nav class="dm-tabs" role="tablist" aria-label="Subpestañas de Logística"><button class="pr-tab" type="button" role="tab" data-sub="gasto" aria-selected="false">Gasto logístico</button><button class="pr-tab" type="button" role="tab" data-sub="almmp" aria-selected="false">Almacén materia prima</button><button class="pr-tab" type="button" role="tab" data-sub="almcav" aria-selected="false">Almacén producto terminado (CAVAS)</button></nav>
 <div class="dm-strip mo-bar">
 <p class="dm-note">Gasto logístico 2026 del archivo del gerente <b data-draw="g-archivo" data-source="gasto_estado">—</b>. Real cargado hasta <b data-draw="g-hasta" data-source="gasto_estado">—</b>. Las comparaciones contra presupuesto y forecast usan solo los meses que ya tienen real.</p>
 </div>
@@ -798,7 +797,6 @@ padding: var(--cds-pad-xs) .4rem; border-bottom: 2px solid var(--dm-orange); whi
 
 <!-- Almacén (25-nov-2026): dos subpestañas, materia prima y producto terminado (cavas). Valores tal como los calcula cada Excel. -->
 <section class="dm-main" id="almmp" role="tabpanel" hidden>
-<nav class="dm-tabs" role="tablist" aria-label="Subpestañas de Logística"><button class="pr-tab" type="button" role="tab" data-sub="gasto" aria-selected="false">Gasto logístico</button><button class="pr-tab" type="button" role="tab" data-sub="almmp" aria-selected="false">Almacén materia prima</button><button class="pr-tab" type="button" role="tab" data-sub="almcav" aria-selected="false">Almacén producto terminado (CAVAS)</button></nav>
 <div class="dm-strip mo-bar">
 <div class="dm-filters"><label class="dm-field"><span class="dm-flabel">Filtro</span><select class="dm-select al-cls" aria-label="Materia prima u obsoletos"><option value="">Toda la materia prima</option><option value="Obsoleto">Solo obsoletos</option></select></label></div>
 <p class="dm-note">Ocupación de bodegas de materia prima y empaques del archivo <b data-draw="al-mp-arch" data-source="almacen_estado">—</b>. Semáforo: verde hasta 85 %, amarillo de 85 a 90 %, rojo más de 90 %.<span data-draw="al-mp-rep" data-source="almacen_mp"></span></p>
@@ -826,7 +824,6 @@ padding: var(--cds-pad-xs) .4rem; border-bottom: 2px solid var(--dm-orange); whi
 </section>
 
 <section class="dm-main" id="almcav" role="tabpanel" hidden>
-<nav class="dm-tabs" role="tablist" aria-label="Subpestañas de Logística"><button class="pr-tab" type="button" role="tab" data-sub="gasto" aria-selected="false">Gasto logístico</button><button class="pr-tab" type="button" role="tab" data-sub="almmp" aria-selected="false">Almacén materia prima</button><button class="pr-tab" type="button" role="tab" data-sub="almcav" aria-selected="false">Almacén producto terminado (CAVAS)</button></nav>
 <div class="dm-strip mo-bar">
 <div class="dm-filters"><label class="dm-field"><span class="dm-flabel">Mercado</span><select class="dm-select al-cvm" aria-label="Nacional o exportaciones"><option value="">Todos</option><option>Nacional</option><option>Exportación</option></select></label></div>
 <p class="dm-note">Ocupación de las cavas en estibas equivalentes (inventario ÷ unidades por estiba), como el Excel, al <b data-draw="al-cv-fecha" data-source="almacen_cavas">—</b>. Semáforo: verde hasta 80 %, amarillo de 80 a 95 %, rojo más de 95 %.</p>
