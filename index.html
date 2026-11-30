@@ -640,7 +640,7 @@ padding: var(--cds-pad-xs) .4rem; border-bottom: 2px solid var(--dm-orange); whi
 
 <section class="dm-card" id="mps-velocimetros">
 <h2 class="dm-h2">MPS vs programado</h2>
-<p class="dm-note">La meta es que los dos velocímetros lleguen a marcar lo mismo: que la planta programe y produzca lo que pide el MPS. Brecha entre los dos: <b data-draw="g-brecha" data-source="produccion mps">—</b>.</p>
+<p class="dm-note">La meta es que los dos velocímetros lleguen a marcar lo mismo: que la planta programe y produzca lo que pide el MPS. Brecha entre los dos: <b data-draw="g-brecha" data-source="produccion mps">—</b>. Cumplimiento programado: lo producido de cada referencia en la semana (cualquier día) hasta lo programado, ÷ lo programado.</p>
 <div class="mo-gauges">
 <div class="mo-gauge">
 <h3 class="mo-gauge-t">Cumplimiento MPS</h3>
@@ -1418,8 +1418,11 @@ const esExp = (ref) => /^[A-Za-z]/.test(String(ref || '').trim());
 const rows = (s, conDia = true) => P().filter((r) => r.s === s.w && (!s.cat || r.cat === s.cat) && (!s.horno || r.horno === s.horno) && (!s.ori || (esExp(r.ref) ? 'exp' : 'nal') === s.ori) && (!conDia || !s.dia || r.dia === s.dia)).map((r) => (s.kg ? enKg(r) : r));
 const tot = (rs) => {
 const pl = rs.filter((r) => r.tipo === 'plan'); const prog = sum(pl, (r) => r.prog);
+const pr = new Map(), re = new Map(); rs.forEach((r) => { pr.set(r.ref, (pr.get(r.ref) || 0) + (+r.prog || 0)); re.set(r.ref, (re.get(r.ref) || 0) + (+r.real || 0)); });
+let rc = 0; pr.forEach((v, k) => { if (v > 0) rc += Math.min(v, re.get(k) || 0); });
+const faltd = sum(pl, (r) => r.falt);
 return {
-prog, rc: prog - sum(pl, (r) => r.falt), real: sum(rs, (r) => r.real), realPlan: sum(pl, (r) => r.real), nCumplen: pl.filter((r) => r.ont === 1).length, np: sum(rs.filter((r) => r.tipo === 'np'), (r) => r.real), falt: sum(pl, (r) => r.falt),
+prog, rc, rcd: prog - faltd, faltd, real: sum(rs, (r) => r.real), realPlan: sum(pl, (r) => r.real), nCumplen: pl.filter((r) => r.ont === 1).length, np: sum(rs.filter((r) => r.tipo === 'np'), (r) => r.real), falt: prog - rc,
 otif: prog ? sum(pl, (r) => r.otif * r.prog) / prog : null, inf: prog ? sum(pl, (r) => r.inf * r.prog) / prog : null,
 ont: prog ? sum(pl, (r) => r.ont * r.prog) / prog : null,
 otifProm: pl.length ? sum(pl, (r) => r.otif) / pl.length : null, cumplen: pl.length ? pl.filter((r) => r.ont === 1).length / pl.length : null, n: pl.length,
@@ -1633,8 +1636,8 @@ const otT = () => (MO.ok() ? MO.tot(MO.rows(MO.sel('ot_'))) : null);
 kpi('ok-prog', () => DM.f0.format(otT().prog));
 kpi('ok-real', () => DM.f0.format(otT().real));
 dash.draw('ok-prog-l', (el) => { el.textContent = 'Programado (' + (MO.sel('ot_').kg ? 'kilos' : 'paquetes') + ')'; });
-kpi('ok-falt', () => DM.f0.format(otT().falt));
-kpi('ok-cump', () => { const t = otT(); return t.prog ? MOG.pct(t.rc / t.prog) : '—'; });
+kpi('ok-falt', () => DM.f0.format(otT().faltd));
+kpi('ok-cump', () => { const t = otT(); return t.prog ? MOG.pct(t.rcd / t.prog) : '—'; });
 [['g-otif', 'otif', 'OTIF ponderado'], ['g-inf', 'inf', 'In Full ponderado'], ['g-ont', 'ont', 'On Time ponderado']].forEach(([n, k, lab]) => dash.draw(n, (el) => {
 if (!MO.ok()) { DM.fail(el, dash.data('produccion').status); return; }
 const t = otT(); MOG.gauge(el, t[k], { tag: k === 'otif' ? 'promedio simple ' + MOG.pct(t.otifProm) : '', label: lab, limpio: true });
@@ -1644,7 +1647,7 @@ dash.draw('ot-horno', (el) => { if (!MO.ok()) { DM.fail(el, dash.data('produccio
 dash.draw('ot-horno-cump', (el) => {
 if (!MO.ok()) { DM.fail(el, dash.data('produccion').status); return; }
 const items = MO.porHorno(MO.sel('ot_')).filter((o) => o.prog > 0).map((o) => { const lab = String(o.k).replace(/^(Línea|Laminadora)\s+/i, '').replace(/^\w/, (c) => c.toUpperCase());
-return { k: o.k, label: lab, v: o.rc / o.prog, tip: [lab, 'Programado: ' + DM.f0.format(o.prog), 'Real: ' + DM.f0.format(o.real) + (o.np ? ' (incluye ' + DM.f0.format(o.np) + ' sin programar)' : ''), 'Faltante: ' + DM.f0.format(o.falt), 'Cumplimiento: ' + MOG.pct(o.real / o.prog)] }; });
+return { k: o.k, label: lab, v: o.rcd / o.prog, tip: [lab, 'Programado: ' + DM.f0.format(o.prog), 'Real: ' + DM.f0.format(o.real) + (o.np ? ' (incluye ' + DM.f0.format(o.np) + ' sin programar)' : ''), 'Faltante: ' + DM.f0.format(o.faltd), 'Cumplimiento: ' + MOG.pct(o.real / o.prog)] }; });
 MOG.bars(el, items, { bold: true, h: 260, label: 'Cumplimiento por horno' });
 });
 dash.draw('ot-seg', (el) => {
@@ -2886,8 +2889,8 @@ const t = RT.sum(s.R), p = RT.pct(t), e = NS.est(), g = e && e.guardado && e.gua
 const tile = (l, v, d, c) => { const w = document.createElement('div'); w.className = 'dm-tile'; [[l, 'dm-tile-l'], [v, 'dm-tile-v'], [d, 'dm-tile-d']].forEach(([x, k]) => { const sp = document.createElement('span'); sp.className = k; sp.textContent = x; if (c && k === 'dm-tile-v') sp.style.color = c; w.append(sp); }); return w; };
 el.replaceChildren(tile('Total forecast del mes', RT.u(t.fc), 'Paquetes · ' + RT.mesL(s.mes)), tile('Cantidad facturada', RT.u(t.real), (g ? 'Paquetes al ' + DM.fDate(g) + ' · ' : 'Paquetes · ') + 'fuera del forecast: ' + RT.u(t.fuera)),
 tile('Cumplimiento del mes', RT.pt(p), 'Desviación: ' + RT.sg(t.real - t.fc) + ' paquetes', RT.col(p)),
-tile('Total kilos facturados', RT.u(t.kg) + ' kg', 'Fuera del forecast: ' + RT.u(t.kgFuera) + ' kg'),
-tile('Total facturado', RT.mill(t.vf), 'Fuera del forecast: ' + RT.mill(t.vfFuera)));
+tile('Total kilos facturados', RT.u(t.kg + t.kgFuera) + ' kg', 'Incluye ' + RT.u(t.kgFuera) + ' kg fuera del forecast'),
+tile('Total facturado', RT.mill(t.vf + t.vfFuera), 'Incluye ' + RT.mill(t.vfFuera) + ' fuera del forecast'));
 });
 dash.draw('rt-canal', (el) => { const s = RT.sel(); if (!s) { DM.fail(el, dash.data('ritmo').status); return; } RT.bars(el, RT.grp(s.R, 'canal'), 'Forecast vs real por canal'); });
 dash.draw('rt-seg', (el) => { const s = RT.sel(); if (!s) { DM.fail(el, dash.data('ritmo').status); return; } RT.bars(el, RT.grp(s.R, 'seg'), 'Forecast vs real por segmento'); });
@@ -2922,6 +2925,6 @@ const R = rtTq(s); RT.celdas(tr, RT.sum(R), (c) => { c(''); c('Total · ' + new 
 </script>
 
 </div>
-<p class="web-foot">Versión web del tablero. Datos actualizados: 30/11/2026 12:18 PM.</p>
+<p class="web-foot">Versión web del tablero. Datos actualizados: 30/11/2026 12:30 PM.</p>
 </body>
 </html>
