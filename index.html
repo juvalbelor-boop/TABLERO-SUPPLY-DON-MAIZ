@@ -356,11 +356,9 @@ padding: var(--cds-pad-xs) .4rem; border-bottom: 2px solid var(--dm-orange); whi
 <nav class="dm-maintabs" role="tablist" aria-label="Pestañas principales">
 <button class="dm-main-tab" type="button" role="tab" data-main="supply" aria-selected="true">Tablero principal Supply</button>
 <button class="dm-main-tab" type="button" role="tab" data-main="ns" aria-selected="false">Nivel de servicio</button>
-<button class="dm-main-tab" type="button" role="tab" data-main="inventarios" aria-selected="false">Inventarios</button>
-<button class="dm-main-tab" type="button" role="tab" data-main="agotados" aria-selected="false">Agotados</button>
+<button class="dm-main-tab" type="button" role="tab" data-main="planeacion" aria-selected="false">Planeación</button>
 <button class="dm-main-tab" type="button" role="tab" data-main="produccion" aria-selected="false">Producción</button>
-<button class="dm-main-tab" type="button" role="tab" data-main="gasto" aria-selected="false">Gasto logístico</button>
-<button class="dm-main-tab" type="button" role="tab" data-main="almacen" aria-selected="false">Almacén</button>
+<button class="dm-main-tab" type="button" role="tab" data-main="logistica" aria-selected="false">Logística</button>
 </nav>
 
 <header class="dm-band" id="encabezado">
@@ -401,6 +399,7 @@ padding: var(--cds-pad-xs) .4rem; border-bottom: 2px solid var(--dm-orange); whi
 
 <!-- Pestaña principal: Inventarios -->
 <section class="dm-main" id="inventarios" role="tabpanel">
+<nav class="dm-tabs" role="tablist" aria-label="Subpestañas de Planeación"><button class="pr-tab" type="button" role="tab" data-sub="inventarios" aria-selected="false">Inventario</button><button class="pr-tab" type="button" role="tab" data-sub="agotados" aria-selected="false">Agotados</button></nav>
 <nav class="dm-tabs" role="tablist" aria-label="Subpestañas de Inventarios">
 <button class="dm-tab" type="button" role="tab" data-tab="general" aria-selected="true">Resumen inventario</button>
 <button class="dm-tab" type="button" role="tab" data-tab="resumen" aria-selected="false">Data</button>
@@ -559,6 +558,7 @@ padding: var(--cds-pad-xs) .4rem; border-bottom: 2px solid var(--dm-orange); whi
 </div>
 </section>
 <section class="dm-main" id="agotados" role="tabpanel" hidden>
+<nav class="dm-tabs" role="tablist" aria-label="Subpestañas de Planeación"><button class="pr-tab" type="button" role="tab" data-sub="inventarios" aria-selected="false">Inventario</button><button class="pr-tab" type="button" role="tab" data-sub="agotados" aria-selected="false">Agotados</button></nav>
 <div class="dm-strip mo-bar">
 <div class="dm-filters">
 <div class="dm-field dm-ms" data-ms="ag_anios"><span class="dm-flabel">Año</span>
@@ -854,6 +854,7 @@ padding: var(--cds-pad-xs) .4rem; border-bottom: 2px solid var(--dm-orange); whi
 </section>
 
 <section class="dm-main" id="gasto" role="tabpanel" hidden>
+<nav class="dm-tabs" role="tablist" aria-label="Subpestañas de Logística"><button class="pr-tab" type="button" role="tab" data-sub="gasto" aria-selected="false">Gasto logístico</button><button class="pr-tab" type="button" role="tab" data-sub="almmp" aria-selected="false">Almacén materia prima</button><button class="pr-tab" type="button" role="tab" data-sub="almcav" aria-selected="false">Almacén producto terminado (CAVAS)</button></nav>
 <div class="dm-strip mo-bar">
 <p class="dm-note">Gasto logístico 2026 del archivo del gerente <b data-draw="g-archivo" data-source="gasto_estado">—</b>. Real cargado hasta <b data-draw="g-hasta" data-source="gasto_estado">—</b>. Las comparaciones contra presupuesto y forecast usan solo los meses que ya tienen real.</p>
 </div>
@@ -877,7 +878,7 @@ padding: var(--cds-pad-xs) .4rem; border-bottom: 2px solid var(--dm-orange); whi
 
 <!-- Almacén (25-nov-2026): dos subpestañas, materia prima y producto terminado (cavas). Valores tal como los calcula cada Excel. -->
 <section class="dm-main" id="almmp" role="tabpanel" hidden>
-<nav class="dm-tabs" role="tablist" aria-label="Subpestañas de Almacén"><button class="pr-tab" type="button" role="tab" data-sub="almmp" aria-selected="false">Materia prima</button><button class="pr-tab" type="button" role="tab" data-sub="almcav" aria-selected="false">Producto terminado (CAVAS)</button></nav>
+<nav class="dm-tabs" role="tablist" aria-label="Subpestañas de Logística"><button class="pr-tab" type="button" role="tab" data-sub="gasto" aria-selected="false">Gasto logístico</button><button class="pr-tab" type="button" role="tab" data-sub="almmp" aria-selected="false">Almacén materia prima</button><button class="pr-tab" type="button" role="tab" data-sub="almcav" aria-selected="false">Almacén producto terminado (CAVAS)</button></nav>
 <div class="dm-strip mo-bar">
 <div class="dm-filters"><label class="dm-field"><span class="dm-flabel">Filtro</span><select class="dm-select al-cls" aria-label="Materia prima u obsoletos"><option value="">Toda la materia prima</option><option value="Obsoleto">Solo obsoletos</option></select></label></div>
 <p class="dm-note">Ocupación de bodegas de materia prima y empaques del archivo <b data-draw="al-mp-arch" data-source="almacen_estado">—</b>. Semáforo: verde hasta 85 %, amarillo de 85 a 90 %, rojo más de 90 %.<span data-draw="al-mp-rep" data-source="almacen_mp"></span></p>
@@ -905,7 +906,7 @@ padding: var(--cds-pad-xs) .4rem; border-bottom: 2px solid var(--dm-orange); whi
 </section>
 
 <section class="dm-main" id="almcav" role="tabpanel" hidden>
-<nav class="dm-tabs" role="tablist" aria-label="Subpestañas de Almacén"><button class="pr-tab" type="button" role="tab" data-sub="almmp" aria-selected="false">Materia prima</button><button class="pr-tab" type="button" role="tab" data-sub="almcav" aria-selected="false">Producto terminado (CAVAS)</button></nav>
+<nav class="dm-tabs" role="tablist" aria-label="Subpestañas de Logística"><button class="pr-tab" type="button" role="tab" data-sub="gasto" aria-selected="false">Gasto logístico</button><button class="pr-tab" type="button" role="tab" data-sub="almmp" aria-selected="false">Almacén materia prima</button><button class="pr-tab" type="button" role="tab" data-sub="almcav" aria-selected="false">Almacén producto terminado (CAVAS)</button></nav>
 <div class="dm-strip mo-bar">
 <div class="dm-filters"><label class="dm-field"><span class="dm-flabel">Mercado</span><select class="dm-select al-cvm" aria-label="Nacional o exportaciones"><option value="">Todos</option><option>Nacional</option><option>Exportación</option></select></label></div>
 <p class="dm-note">Ocupación de las cavas en estibas equivalentes (inventario ÷ unidades por estiba), como el Excel, al <b data-draw="al-cv-fecha" data-source="almacen_cavas">—</b>. Semáforo: verde hasta 80 %, amarillo de 80 a 95 %, rojo más de 95 %.</p>
@@ -1034,13 +1035,18 @@ return { canal, LIM_CRIT, LIM_SOB, DIAS_MES, NAME, f0, f1, fc, fd, fDate, fDay, 
 </script>
 
 <script>
+// Tablero Supply Chain Don Maíz · pestañas y filtros de inventario (sacado de index.html el 30-nov-2026 para liberar espacio).
+// Pestañas principales con subpestañas (30-nov-2026): Planeación = Inventario + Agotados; Logística = Gasto logístico + Almacén (materia prima y CAVAS).
 const SUBS = ['general', 'resumen'], MAINS = ['supply', 'inventarios', 'agotados', 'mps', 'otif', 'ns', 'ritmo', 'gasto', 'almmp', 'almcav'];
+const GRUPOS = { planeacion: ['inventarios', 'agotados'], produccion: ['mps', 'otif'], ns: ['ns', 'ritmo'], logistica: ['gasto', 'almmp', 'almcav'] };
+const grupoDe = (sub) => Object.keys(GRUPOS).find((g) => GRUPOS[g].includes(sub));
+window.DMlast = window.DMlast || {};
 const h0 = location.hash.slice(1);
-window.DMmain = SUBS.includes(h0) ? 'inventarios' : h0 === 'produccion' ? 'mps' : h0 === 'almacen' ? 'almmp' : MAINS.includes(h0) ? h0 : 'supply';
+window.DMmain = SUBS.includes(h0) ? 'inventarios' : h0 === 'almacen' ? 'almmp' : GRUPOS[h0] ? GRUPOS[h0][0] : MAINS.includes(h0) ? h0 : 'supply';
 window.DMtab = SUBS.includes(h0) ? h0 : 'general';
 const applyTab = () => {
 const inv = window.DMmain === 'inventarios';
-document.querySelectorAll('.dm-main-tab').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.main === window.DMmain || (b.dataset.main === 'produccion' && (window.DMmain === 'mps' || window.DMmain === 'otif')) || (b.dataset.main === 'almacen' && (window.DMmain === 'almmp' || window.DMmain === 'almcav')) || (b.dataset.main === 'ns' && window.DMmain === 'ritmo'))));
+document.querySelectorAll('.dm-main-tab').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.main === window.DMmain || (GRUPOS[b.dataset.main] || []).includes(window.DMmain))));
 document.querySelectorAll('.pr-tab').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.sub === window.DMmain)));
 document.querySelectorAll('.dm-main').forEach((p) => { p.hidden = p.id !== window.DMmain; });
 document.querySelectorAll('.dm-tab').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.tab === window.DMtab)));
@@ -1048,10 +1054,10 @@ document.querySelectorAll('.dm-page').forEach((p) => { p.hidden = !inv || p.id !
 document.querySelectorAll('.dm-band .dm-filters, .dm-band .dm-take').forEach((el) => { el.hidden = !inv; });
 };
 document.querySelectorAll('.dm-main-tab').forEach((b) => b.addEventListener('click', () => {
-window.DMmain = b.dataset.main === 'produccion' ? (window.DMprod || 'mps') : b.dataset.main === 'almacen' ? (window.DMalm || 'almmp') : b.dataset.main === 'ns' ? (window.DMnsv || 'ns') : b.dataset.main; applyTab(); dash.setLink(window.DMmain === 'inventarios' ? window.DMtab : window.DMmain);
+const g = GRUPOS[b.dataset.main]; window.DMmain = g ? (window.DMlast[b.dataset.main] || g[0]) : b.dataset.main; applyTab(); dash.setLink(window.DMmain === 'inventarios' ? window.DMtab : window.DMmain);
 }));
 document.querySelectorAll('.dm-tab').forEach((b) => b.addEventListener('click', () => { window.DMtab = b.dataset.tab; applyTab(); dash.setLink(b.dataset.tab); }));
-document.querySelectorAll('.pr-tab').forEach((b) => b.addEventListener('click', () => { window.DMmain = b.dataset.sub; if (b.dataset.sub.startsWith('alm')) window.DMalm = b.dataset.sub; else if (b.dataset.sub === 'ns' || b.dataset.sub === 'ritmo') window.DMnsv = b.dataset.sub; else window.DMprod = b.dataset.sub; applyTab(); dash.setLink(b.dataset.sub); }));
+document.querySelectorAll('.pr-tab').forEach((b) => b.addEventListener('click', () => { window.DMmain = b.dataset.sub; const g = grupoDe(b.dataset.sub); if (g) window.DMlast[g] = b.dataset.sub; applyTab(); dash.setLink(b.dataset.sub); }));
 document.querySelectorAll('.dm-catsel').forEach((s) => s.addEventListener('change', () => dash.setParams({ cat: s.value })));
 dash.onData(() => {
 applyTab();
@@ -2893,6 +2899,6 @@ const R = rtTq(s); RT.celdas(tr, RT.sum(R), (c) => { c(''); c('Total · ' + new 
 </script>
 
 </div>
-<p class="web-foot">Versión web del tablero. Datos actualizados: 30/11/2026 11:33 AM.</p>
+<p class="web-foot">Versión web del tablero. Datos actualizados: 30/11/2026 11:42 AM.</p>
 </body>
 </html>
