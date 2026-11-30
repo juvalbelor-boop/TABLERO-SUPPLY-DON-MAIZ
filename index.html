@@ -1587,17 +1587,18 @@ dash.draw('g-mps', (el) => {
 if (!MO.ok()) { DM.fail(el, dash.data('produccion').status); return; }
 const s = MO.sel('mps_'), m = MO.mpsTot(s), t = mpsT();
 if (s.dia) { MOG.gauge(el, null, { na: true, tag: 'El MPS es semanal', label: 'Cumplimiento MPS', limpio: true }); return; }
+if (!m) { MOG.gauge(el, null, { na: true, tag: 'MPS de esta semana sin cargar', label: 'Cumplimiento MPS', limpio: true }); return; }
 MOG.gauge(el, m ? t.real / m : null, { tag: MO.cerrada(s.w) ? 'Real ÷ MPS' : 'Avance parcial', label: 'Cumplimiento MPS', limpio: true });
 });
 dash.draw('g-prog', (el) => {
 if (!MO.ok()) { DM.fail(el, dash.data('produccion').status); return; }
 const t = mpsT(); MOG.gauge(el, t.prog ? t.rc / t.prog : null, { tag: 'Real ÷ programado', label: 'Cumplimiento programado', limpio: true });
 });
-kpi('gb-mps', () => { const s = MO.sel('mps_'); return s.dia ? '—' : DM.f0.format(MO.mpsTot(s)) + U(); });
+kpi('gb-mps', () => { const s = MO.sel('mps_'); return s.dia ? '—' : MO.mpsTot(s) ? DM.f0.format(MO.mpsTot(s)) + U() : 'sin cargar'; });
 kpi('gb-real', () => DM.f0.format(mpsT().real) + U());
 kpi('gb-prog', () => DM.f0.format(mpsT().prog) + U());
 kpi('gb-real2', () => DM.f0.format(mpsT().rc) + U());
-kpi('gb-faltamps', () => { const s = MO.sel('mps_'); return s.dia ? '—' : DM.f0.format(MO.faltaMps(s)) + U(); });
+kpi('gb-faltamps', () => { const s = MO.sel('mps_'); return s.dia || !MO.mpsTot(s) ? '—' : DM.f0.format(MO.faltaMps(s)) + U(); });
 kpi('g-brecha', () => {
 const s = MO.sel('mps_'), m = MO.mpsTot(s), t = mpsT();
 if (s.dia || !m || !t.prog) return '—';
@@ -2972,6 +2973,6 @@ rtF2(tr, RT.sum(R), (c) => { c(''); c('Total · ' + n + ' referencias').colSpan 
 </script>
 
 </div>
-<p class="web-foot">Versión web del tablero. Datos actualizados: 30/11/2026 02:19 PM.</p>
+<p class="web-foot">Versión web del tablero. Datos actualizados: 30/11/2026 02:28 PM.</p>
 </body>
 </html>
