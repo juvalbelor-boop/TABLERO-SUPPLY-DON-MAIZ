@@ -31,3 +31,9 @@
 .dm-subbar .pr-tab[aria-selected="true"]::before { content: "✓ "; }
 .dm-main-tab .dm-chev { margin-left: 6px; font-size: .8em; }
 .dm-main-tab .dm-cur { font-weight: 600; }
+#rt-t1 .lc-box { max-height: none; }
+#rt-t1 .lc-table { font-size: 13.5px; width: 100%; }
+#rt-t1 .lc-table th, #rt-t1 .lc-table td { white-space: nowrap; padding: 9px 8px; }
+#rt-t1 .lc-table th { line-height: 1.2; }
+#rt-t1 tfoot td { padding: 10px 8px; }
+#rt-t1 .rt-t1n { margin: var(--cds-gap-sm) 0 0; }
