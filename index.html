@@ -464,7 +464,7 @@ padding: var(--cds-pad-xs) .4rem; border-bottom: 2px solid var(--dm-orange); whi
 <p class="dm-note" data-empty="EMPANADAS" hidden>Sin casos críticos en este corte.</p>
 </section>
 <section class="dm-card dm-card-o iv-fam" id="fam-todas">
-<div class="pp-fam-head"><span class="pp-fam-name">Todas las referencias</span><span class="pp-fam-badge" data-draw="iv-todas-n" data-source="puntos">—</span></div>
+<div class="pp-fam-head"><span class="pp-fam-name">Todas las referencias</span><input class="dm-select iv-q" type="search" placeholder="Buscar ref o producto" aria-label="Buscar referencia o producto"><span class="pp-fam-badge" data-draw="iv-todas-n" data-source="puntos">—</span></div>
 <div class="lc-box iv-todas-box"><table class="lc-table" data-source="puntos">
 <colgroup><col style="width:5%"><col style="width:8%"><col><col style="width:7%"><col style="width:7%"><col style="width:7%"><col style="width:7%"><col style="width:10%"><col style="width:12%"></colgroup>
 <thead><tr><th></th><th>Ref</th><th>Producto</th><th class="lc-c">ABC</th><th class="lc-n" title="Ciudades críticas">Ciu. crít.</th><th class="lc-n">Días mín.</th><th class="lc-n">Días red</th><th class="lc-n">Inv+tr</th><th class="lc-n">Dem/día</th></tr></thead>
@@ -944,6 +944,10 @@ const estado = r.dem > 0 ? (dias < DM_LIM_CRIT ? 'CRITICO' : dias <= 13 ? 'ESTAB
 return { id: r.corte + '|' + r.bod + '-' + r.ref, corte: r.corte, cat: r.cat, bod: r.bod, ciudad: r.ciudad, ref: r.ref, desc: r.desc, seg: r.seg, fam: r.fam, abc: r.abc, ex: r.ex, tr: r.tr, inv, fcd: r.fcd, dem: r.dem, dias, estado };
 }),
 });
+// Buscador de la tabla "Todas las referencias" (Inventarios), 30-nov-2026: solo números = código que empieza así; con letras también busca en el producto (sin tildes).
+window.ivTq = (v) => { const nz = (s) => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim(), q = nz(dash.params().iv_q); if (!q) return v;
+const num = /^\d+$/.test(q); return v.filter((r) => String(r.ref).toLowerCase().startsWith(q) || (!num && nz(r.desc).includes(q))); };
+document.querySelectorAll('input.iv-q').forEach((i) => { i.value = dash.params().iv_q || ''; i.addEventListener('input', () => dash.setParams({ iv_q: i.value.trim() || null })); });
 </script>
 
 <script>
@@ -1253,11 +1257,11 @@ return { fam: v[0].fam, ref: v[0].ref, desc: v[0].desc, abc: v[0].abc, n: v.filt
 red: dem > 0 ? d3.sum(cd, (r) => r.inv) / dem : null, inv: d3.sum(v, (r) => r.inv), dem: d3.sum(v, (r) => r.dem),
 ciudades: v.slice().sort((a, b) => (a.dem > 0 ? a.dias : INF) - (b.dem > 0 ? b.dias : INF) || b.dem - a.dem) }; }, (r) => r.fam + '|' + r.ref).map(([, o]) => o)
 .sort((a, b) => (ORD[a.abc] ?? 3) - (ORD[b.abc] ?? 3) || (a.dias ?? INF) - (b.dias ?? INF) || b.dem - a.dem); };
-dash.draw('iv-todas-n', (el) => { const v = ivTodas(); el.textContent = v.length + ' referencias · ' + v.filter((r) => r.n > 0).length + ' con críticos'; });
+dash.draw('iv-todas-n', (el) => { const v = ivTq(ivTodas()); el.textContent = v.length + ' referencias · ' + v.filter((r) => r.n > 0).length + ' con críticos'; });
 const dTxt = (d) => (d == null ? 'Sin dem.' : DM.f1.format(d)), dCls = (d) => 'lc-n' + (d != null && d < DM.LIM_CRIT ? ' dm-days' : '');
 const drawTodas = (tb) => {
 tb.replaceChildren(); let prev = null;
-ivTodas().forEach((r) => {
+ivTq(ivTodas()).forEach((r) => {
 const key = 'todas|' + r.fam + '|' + r.ref, open = window.IVopen.has(key);
 const tr = document.createElement('tr'); tr.className = 'lc-row';
 if (prev !== r.abc) { const g = document.createElement('tr'); g.className = 'lc-group'; const td = document.createElement('td'); td.colSpan = 9; td.textContent = 'TIPO ' + (r.abc || '—'); g.append(td); tb.append(g); prev = r.abc; }
@@ -2782,6 +2786,8 @@ w.append(p, bar, t); cell.append(w); td(AL.mill(r.costo), 'lc-n'); tb.append(tr)
 #rt-t2 th:first-child { width: 5%; }
 #rt-tabla input.rt-qt { width: 20rem; max-width: 100%; margin: 0 0 10px; }
 #rt-tabla th:nth-child(1) { width: 4%; } #rt-tabla th:nth-child(2) { width: 7%; } #rt-tabla th:nth-child(4) { width: 10%; }
+/* Buscador de "Todas las referencias" (Inventarios), 30-nov-2026 */
+.pp-fam-head input.iv-q { margin-left: auto; margin-right: 10px; width: 16rem; max-width: 45%; }
 </style>
 <script>
 // Tablero Supply Chain Don Maíz · subpestaña Ritmo de venta (Nivel de servicio). Forecast del mes vs cantidad facturada (dataset ritmo).
@@ -2887,6 +2893,6 @@ const R = rtTq(s); RT.celdas(tr, RT.sum(R), (c) => { c(''); c('Total · ' + new 
 </script>
 
 </div>
-<p class="web-foot">Versión web del tablero. Datos actualizados: 30/11/2026 10:19 AM.</p>
+<p class="web-foot">Versión web del tablero. Datos actualizados: 30/11/2026 11:33 AM.</p>
 </body>
 </html>

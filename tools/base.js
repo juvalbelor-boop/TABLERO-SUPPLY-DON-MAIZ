@@ -16,3 +16,7 @@ const estado = r.dem > 0 ? (dias < DM_LIM_CRIT ? 'CRITICO' : dias <= 13 ? 'ESTAB
 return { id: r.corte + '|' + r.bod + '-' + r.ref, corte: r.corte, cat: r.cat, bod: r.bod, ciudad: r.ciudad, ref: r.ref, desc: r.desc, seg: r.seg, fam: r.fam, abc: r.abc, ex: r.ex, tr: r.tr, inv, fcd: r.fcd, dem: r.dem, dias, estado };
 }),
 });
+// Buscador de la tabla "Todas las referencias" (Inventarios), 30-nov-2026: solo números = código que empieza así; con letras también busca en el producto (sin tildes).
+window.ivTq = (v) => { const nz = (s) => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim(), q = nz(dash.params().iv_q); if (!q) return v;
+const num = /^\d+$/.test(q); return v.filter((r) => String(r.ref).toLowerCase().startsWith(q) || (!num && nz(r.desc).includes(q))); };
+document.querySelectorAll('input.iv-q').forEach((i) => { i.value = dash.params().iv_q || ''; i.addEventListener('input', () => dash.setParams({ iv_q: i.value.trim() || null })); });

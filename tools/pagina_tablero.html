@@ -387,7 +387,7 @@ padding: var(--cds-pad-xs) .4rem; border-bottom: 2px solid var(--dm-orange); whi
 <p class="dm-note" data-empty="EMPANADAS" hidden>Sin casos críticos en este corte.</p>
 </section>
 <section class="dm-card dm-card-o iv-fam" id="fam-todas">
-<div class="pp-fam-head"><span class="pp-fam-name">Todas las referencias</span><span class="pp-fam-badge" data-draw="iv-todas-n" data-source="puntos">—</span></div>
+<div class="pp-fam-head"><span class="pp-fam-name">Todas las referencias</span><input class="dm-select iv-q" type="search" placeholder="Buscar ref o producto" aria-label="Buscar referencia o producto"><span class="pp-fam-badge" data-draw="iv-todas-n" data-source="puntos">—</span></div>
 <div class="lc-box iv-todas-box"><table class="lc-table" data-source="puntos">
 <colgroup><col style="width:5%"><col style="width:8%"><col><col style="width:7%"><col style="width:7%"><col style="width:7%"><col style="width:7%"><col style="width:10%"><col style="width:12%"></colgroup>
 <thead><tr><th></th><th>Ref</th><th>Producto</th><th class="lc-c">ABC</th><th class="lc-n" title="Ciudades críticas">Ciu. crít.</th><th class="lc-n">Días mín.</th><th class="lc-n">Días red</th><th class="lc-n">Inv+tr</th><th class="lc-n">Dem/día</th></tr></thead>
@@ -1157,11 +1157,11 @@ return { fam: v[0].fam, ref: v[0].ref, desc: v[0].desc, abc: v[0].abc, n: v.filt
 red: dem > 0 ? d3.sum(cd, (r) => r.inv) / dem : null, inv: d3.sum(v, (r) => r.inv), dem: d3.sum(v, (r) => r.dem),
 ciudades: v.slice().sort((a, b) => (a.dem > 0 ? a.dias : INF) - (b.dem > 0 ? b.dias : INF) || b.dem - a.dem) }; }, (r) => r.fam + '|' + r.ref).map(([, o]) => o)
 .sort((a, b) => (ORD[a.abc] ?? 3) - (ORD[b.abc] ?? 3) || (a.dias ?? INF) - (b.dias ?? INF) || b.dem - a.dem); };
-dash.draw('iv-todas-n', (el) => { const v = ivTodas(); el.textContent = v.length + ' referencias · ' + v.filter((r) => r.n > 0).length + ' con críticos'; });
+dash.draw('iv-todas-n', (el) => { const v = ivTq(ivTodas()); el.textContent = v.length + ' referencias · ' + v.filter((r) => r.n > 0).length + ' con críticos'; });
 const dTxt = (d) => (d == null ? 'Sin dem.' : DM.f1.format(d)), dCls = (d) => 'lc-n' + (d != null && d < DM.LIM_CRIT ? ' dm-days' : '');
 const drawTodas = (tb) => {
 tb.replaceChildren(); let prev = null;
-ivTodas().forEach((r) => {
+ivTq(ivTodas()).forEach((r) => {
 const key = 'todas|' + r.fam + '|' + r.ref, open = window.IVopen.has(key);
 const tr = document.createElement('tr'); tr.className = 'lc-row';
 if (prev !== r.abc) { const g = document.createElement('tr'); g.className = 'lc-group'; const td = document.createElement('td'); td.colSpan = 9; td.textContent = 'TIPO ' + (r.abc || '—'); g.append(td); tb.append(g); prev = r.abc; }

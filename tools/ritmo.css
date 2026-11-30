@@ -13,3 +13,5 @@
 #rt-t2 th:first-child { width: 5%; }
 #rt-tabla input.rt-qt { width: 20rem; max-width: 100%; margin: 0 0 10px; }
 #rt-tabla th:nth-child(1) { width: 4%; } #rt-tabla th:nth-child(2) { width: 7%; } #rt-tabla th:nth-child(4) { width: 10%; }
+/* Buscador de "Todas las referencias" (Inventarios), 30-nov-2026 */
+.pp-fam-head input.iv-q { margin-left: auto; margin-right: 10px; width: 16rem; max-width: 45%; }
