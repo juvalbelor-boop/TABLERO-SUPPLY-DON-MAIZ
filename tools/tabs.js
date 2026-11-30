@@ -14,7 +14,7 @@ document.querySelectorAll('.pr-tab').forEach((b) => b.setAttribute('aria-selecte
 document.querySelectorAll('.dm-main').forEach((p) => { p.hidden = p.id !== window.DMmain; });
 document.querySelectorAll('.dm-tab').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.tab === window.DMtab)));
 document.querySelectorAll('.dm-page').forEach((p) => { p.hidden = !inv || p.id !== window.DMtab; });
-document.querySelectorAll('.dm-band .dm-filters, .dm-band .dm-take').forEach((el) => { el.hidden = !inv; });
+document.querySelectorAll('.dm-band .dm-filters, .dm-band .dm-take, .dm-band .iv-subnav').forEach((el) => { el.hidden = !inv; });
 };
 document.querySelectorAll('.dm-main-tab').forEach((b) => b.addEventListener('click', () => {
 const g = GRUPOS[b.dataset.main]; window.DMmain = g ? (window.DMlast[b.dataset.main] || g[0]) : b.dataset.main; applyTab(); dash.setLink(window.DMmain === 'inventarios' ? window.DMtab : window.DMmain);

@@ -395,15 +395,12 @@ padding: var(--cds-pad-xs) .4rem; border-bottom: 2px solid var(--dm-orange); whi
 <div class="dm-ms-pop" hidden><button class="dm-ms-all" type="button">Todos los segmentos</button><div class="dm-ms-list" data-draw="ms-segs" data-source="puntos"></div></div>
 </div>
 </div>
+<nav class="dm-tabs iv-subnav" role="tablist" aria-label="Vista de Inventario"><button class="dm-tab" type="button" role="tab" data-tab="general" aria-selected="true">Resumen inventario</button><button class="dm-tab" type="button" role="tab" data-tab="resumen" aria-selected="false">Data</button></nav>
 </header>
 
 <!-- Pestaña principal: Inventarios -->
 <section class="dm-main" id="inventarios" role="tabpanel">
 <nav class="dm-tabs" role="tablist" aria-label="Subpestañas de Planeación"><button class="pr-tab" type="button" role="tab" data-sub="inventarios" aria-selected="false">Inventario</button><button class="pr-tab" type="button" role="tab" data-sub="agotados" aria-selected="false">Agotados</button></nav>
-<nav class="dm-tabs" role="tablist" aria-label="Subpestañas de Inventarios">
-<button class="dm-tab" type="button" role="tab" data-tab="general" aria-selected="true">Resumen inventario</button>
-<button class="dm-tab" type="button" role="tab" data-tab="resumen" aria-selected="false">Data</button>
-</nav>
 
 <!-- Pestaña 1 -->
 <section class="dm-page" id="general" role="tabpanel">
@@ -1051,7 +1048,7 @@ document.querySelectorAll('.pr-tab').forEach((b) => b.setAttribute('aria-selecte
 document.querySelectorAll('.dm-main').forEach((p) => { p.hidden = p.id !== window.DMmain; });
 document.querySelectorAll('.dm-tab').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.tab === window.DMtab)));
 document.querySelectorAll('.dm-page').forEach((p) => { p.hidden = !inv || p.id !== window.DMtab; });
-document.querySelectorAll('.dm-band .dm-filters, .dm-band .dm-take').forEach((el) => { el.hidden = !inv; });
+document.querySelectorAll('.dm-band .dm-filters, .dm-band .dm-take, .dm-band .iv-subnav').forEach((el) => { el.hidden = !inv; });
 };
 document.querySelectorAll('.dm-main-tab').forEach((b) => b.addEventListener('click', () => {
 const g = GRUPOS[b.dataset.main]; window.DMmain = g ? (window.DMlast[b.dataset.main] || g[0]) : b.dataset.main; applyTab(); dash.setLink(window.DMmain === 'inventarios' ? window.DMtab : window.DMmain);
@@ -2794,6 +2791,11 @@ w.append(p, bar, t); cell.append(w); td(AL.mill(r.costo), 'lc-n'); tb.append(tr)
 #rt-tabla th:nth-child(1) { width: 4%; } #rt-tabla th:nth-child(2) { width: 7%; } #rt-tabla th:nth-child(4) { width: 10%; }
 /* Buscador de "Todas las referencias" (Inventarios), 30-nov-2026 */
 .pp-fam-head input.iv-q { margin-left: auto; margin-right: 10px; width: 16rem; max-width: 45%; }
+/* Selector Resumen inventario / Data dentro del cuadro azul, abajo a la derecha (30-nov-2026) */
+.dm-band .iv-subnav { margin-left: auto; align-self: flex-end; }
+.dm-band .iv-subnav[hidden] { display: none; }
+.dm-band .iv-subnav .dm-tab { background: transparent; color: var(--dm-on-band); border-color: var(--dm-on-band); }
+.dm-band .iv-subnav .dm-tab[aria-selected="true"] { background: var(--dm-on-band); color: var(--dm-green-dk); }
 </style>
 <script>
 // Tablero Supply Chain Don Maíz · subpestaña Ritmo de venta (Nivel de servicio). Forecast del mes vs cantidad facturada (dataset ritmo).
@@ -2899,6 +2901,6 @@ const R = rtTq(s); RT.celdas(tr, RT.sum(R), (c) => { c(''); c('Total · ' + new 
 </script>
 
 </div>
-<p class="web-foot">Versión web del tablero. Datos actualizados: 30/11/2026 11:42 AM.</p>
+<p class="web-foot">Versión web del tablero. Datos actualizados: 30/11/2026 11:45 AM.</p>
 </body>
 </html>

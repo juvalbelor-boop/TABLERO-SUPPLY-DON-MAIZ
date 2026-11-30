@@ -15,3 +15,8 @@
 #rt-tabla th:nth-child(1) { width: 4%; } #rt-tabla th:nth-child(2) { width: 7%; } #rt-tabla th:nth-child(4) { width: 10%; }
 /* Buscador de "Todas las referencias" (Inventarios), 30-nov-2026 */
 .pp-fam-head input.iv-q { margin-left: auto; margin-right: 10px; width: 16rem; max-width: 45%; }
+/* Selector Resumen inventario / Data dentro del cuadro azul, abajo a la derecha (30-nov-2026) */
+.dm-band .iv-subnav { margin-left: auto; align-self: flex-end; }
+.dm-band .iv-subnav[hidden] { display: none; }
+.dm-band .iv-subnav .dm-tab { background: transparent; color: var(--dm-on-band); border-color: var(--dm-on-band); }
+.dm-band .iv-subnav .dm-tab[aria-selected="true"] { background: var(--dm-on-band); color: var(--dm-green-dk); }
