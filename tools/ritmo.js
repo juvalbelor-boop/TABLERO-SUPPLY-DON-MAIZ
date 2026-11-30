@@ -32,7 +32,7 @@ el.replaceChildren(); if (!items.length) return;
 const W = el.clientWidth, H = 330, ml = 54, svg = d3.select(el).append('svg').attr('width', '100%').attr('viewBox', `0 0 ${W} ${H}`).attr('role', 'img').attr('aria-label', label);
 const x0 = d3.scaleBand(items.map((d) => d.k), [ml, W - 8]).padding(0.22), x1 = d3.scaleBand(['fc', 'real'], [0, x0.bandwidth()]).padding(0.06);
 const rot = Math.max(...items.map((d) => DM.textW(svg, NS.nom(d.k), 'dm-axis-t'))) + 6 > x0.step(), MB = rot ? 78 : 40;
-const y = d3.scaleLinear([0, (d3.max(items, (d) => Math.max(d.fc, d.real)) || 1) * 1.12], [H - MB, 22]).nice();
+const y = d3.scaleLinear([0, (d3.max(items, (d) => Math.max(d.fc, d.real)) || 1) * 1.18], [H - MB, 30]).nice();
 svg.append('g').attr('transform', `translate(${ml},0)`).call(d3.axisLeft(y).ticks(5).tickSize(-(W - ml - 8)).tickFormat((v) => DM.fc.format(v))).call(DM.cleanAxis).call((g) => g.select('.domain').remove())
 .selectAll('text').style('font-weight', 700).style('fill', 'var(--color-fg)');
 const g = svg.append('g').attr('transform', `translate(0,${H - MB})`).call(d3.axisBottom(x0).tickSize(0).tickPadding(8).tickFormat((k) => NS.nom(k))).call(DM.cleanAxis);
@@ -40,7 +40,7 @@ g.selectAll('text').style('font-weight', 800).style('font-size', '12px').style('
 if (rot) g.selectAll('text').attr('text-anchor', 'end').attr('dx', '-0.4em').attr('dy', '0.5em').attr('transform', 'rotate(-30)');
 items.forEach((d) => { const gg = svg.append('g').attr('transform', `translate(${x0(d.k)},0)`), p = pct(d);
 [['fc', 'var(--dm-orange-2)'], ['real', 'var(--dm-green)']].forEach(([s, c]) => gg.append('rect').attr('x', x1(s)).attr('width', x1.bandwidth()).attr('y', y(d[s])).attr('height', y(0) - y(d[s])).attr('rx', 2).style('fill', c));
-gg.append('text').attr('class', 'dm-val dm-halo').attr('text-anchor', 'middle').attr('x', x0.bandwidth() / 2).attr('y', y(Math.max(d.fc, d.real)) - 6).style('font-weight', 800).style('fill', col(p))
+gg.append('text').attr('class', 'dm-val dm-halo').attr('text-anchor', 'middle').attr('x', x0.bandwidth() / 2).attr('y', y(Math.max(d.fc, d.real)) - 12).style('font-weight', 800).style('font-size', '16px').style('fill', col(p))
 .text(p == null ? 'Sin fcst' : DM.f0.format(p * 100) + ' %'); });
 const tip = DM.tipFor(el);
 svg.append('g').selectAll('rect').data(items).join('rect').attr('x', (d) => x0(d.k)).attr('width', x0.bandwidth()).attr('y', 0).attr('height', H - MB).attr('fill', 'transparent')
@@ -79,19 +79,25 @@ const b = p == null || cv == null ? null : p - cv; c(b == null ? '—' : (b >= 0
 const rtF1 = (tr, o, nom, cv) => { const c = (t, k, st) => { const td = document.createElement('td'); if (k) td.className = k; td.textContent = t; if (st) td.style.color = st; tr.append(td); return td; };
 const p = RT.pct(o), fa = Math.round(o.fc - o.real); c(nom, 'lc-ref'); c(RT.u(o.fc), 'lc-n'); c(RT.u(o.real), 'lc-n'); c(RT.pt(p), 'lc-n', RT.col(p));
 c(fa > 0 ? RT.u(fa) : 'Cumplido', 'lc-n', fa > 0 ? 'var(--dm-crit)' : 'var(--dm-ok)'); c(RT.u(o.kg + o.kgFuera), 'lc-n'); rtCv(tr, o, cv, c); };
+const rtF2 = (tr, o, pre) => { const c = (t, k, st) => { const td = document.createElement('td'); if (k) td.className = k; td.textContent = t; if (st) td.style.color = st; tr.append(td); return td; };
+pre(c); const p = RT.pct(o), fa = Math.round(o.fc - o.real); c(RT.u(o.fc), 'lc-n'); c(RT.u(o.real), 'lc-n'); c(RT.pt(p), 'lc-n', RT.col(p));
+c(o.fc > 0 ? (fa > 0 ? RT.u(fa) : 'Cumplido') : '—', 'lc-n', o.fc > 0 ? (fa > 0 ? 'var(--dm-crit)' : 'var(--dm-ok)') : null); c(RT.u(o.kg + o.kgFuera), 'lc-n'); };
 dash.draw('rt-t1', (tb) => { tb.replaceChildren(); const s = RT.sel(); if (!s) return;
 RT.grp(s.R, 'canal').filter((o) => o.fc > 0).forEach((o) => { const tr = document.createElement('tr'); tr.className = 'lc-row'; rtF1(tr, o, NS.nom(o.k), RT.como(s.mes, [o.k])); tb.append(tr); }); });
 // Total = todo lo facturado de la selección, igual que las tarjetas (incluye los kilos de canales sin forecast, que no se listan).
 dash.draw('rt-t1f', (tf) => { tf.replaceChildren(); const s = RT.sel(); if (!s) return; const tr = document.createElement('tr'), t = RT.sum(s.R), cs = [...new Set(s.R.map((r) => r.canal))];
 rtF1(tr, t, 'Total', RT.como(s.mes, cs)); tf.append(tr); });
 // Tabla 2 · por cliente (en Moderno, la cadena; en los demás, el canal) con + por referencia y bodega.
+const rtOrd = (a, b) => { const pa = RT.pct(a), pb = RT.pct(b); return (pa == null) - (pb == null) || (pa ?? 0) - (pb ?? 0) || b.fc - a.fc; };
 const rtT2 = (tb) => { tb.replaceChildren(); const s = RT.sel(); if (!s) return; const O = window.RTopen.cli;
-d3.rollups(s.R, (v) => v, (r) => RT.lab.cli(r)).map(([k, v]) => ({ k, v, ...RT.sum(v) })).sort((a, b) => b.fc - a.fc || b.real - a.real).forEach((o) => {
-const tr = document.createElement('tr'); tr.className = 'lc-row'; RT.celdas(tr, o, (c) => { c('', 'lc-c').append(RT.btn(O, o.k, 'referencias de ' + o.k, () => rtT2(tb))); c(o.k, 'lc-ref'); }); tb.append(tr);
-if (O.has(o.k)) o.v.slice().sort((a, b) => b.fc - a.fc || b.real - a.real).forEach((x) => { const ch = document.createElement('tr'); ch.className = 'iv-child';
-RT.celdas(ch, x, (c) => { c(''); c(x.ref + ' · ' + x.desc + ' — ' + x.bod, 'iv-city').title = x.desc; }); tb.append(ch); }); }); };
+// Solo clientes con forecast, de menor a mayor cumplimiento. Columnas iguales a la tabla por canal (sin cómo vamos).
+d3.rollups(s.R, (v) => v, (r) => RT.lab.cli(r)).map(([k, v]) => ({ k, v, ...RT.sum(v) })).filter((o) => o.fc > 0).sort(rtOrd).forEach((o) => {
+const tr = document.createElement('tr'); tr.className = 'lc-row'; rtF2(tr, o, (c) => { c('', 'lc-c').append(RT.btn(O, o.k, 'referencias de ' + o.k, () => rtT2(tb))); c(o.k, 'lc-ref'); }); tb.append(tr);
+if (O.has(o.k)) o.v.map((x) => ({ x, ...RT.sum([x]) })).sort(rtOrd).forEach((y) => { const ch = document.createElement('tr'); ch.className = 'iv-child';
+rtF2(ch, y, (c) => { c(''); c(y.x.ref + ' · ' + y.x.desc + ' — ' + y.x.bod, 'iv-city').title = y.x.desc; }); tb.append(ch); }); }); };
 dash.draw('rt-t2', rtT2);
-dash.draw('rt-t2f', (tf) => { tf.replaceChildren(); const s = RT.sel(); if (!s) return; const tr = document.createElement('tr'); RT.celdas(tr, RT.sum(s.R), (c) => { c(''); c('Total'); }); tf.append(tr); });
+// Total = toda la selección, igual que las tarjetas.
+dash.draw('rt-t2f', (tf) => { tf.replaceChildren(); const s = RT.sel(); if (!s) return; const tr = document.createElement('tr'); rtF2(tr, RT.sum(s.R), (c) => { c(''); c('Total'); }); tf.append(tr); });
 // Tabla 3 · por SKU con + por cliente y bodega.
 const rtTq = (s) => { const q = RT.norm(s.p.rt_tq); if (!q) return s.R; const num = /^\d+$/.test(q); return s.R.filter((r) => r.ref.toLowerCase().startsWith(q) || (!num && RT.norm(r.desc).includes(q))); };
 document.querySelectorAll('input.rt-qt').forEach((i) => i.addEventListener('input', () => dash.setParams({ rt_tq: i.value.trim() || null })));

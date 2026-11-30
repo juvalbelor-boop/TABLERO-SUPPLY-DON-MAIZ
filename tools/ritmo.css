@@ -39,3 +39,7 @@
 #rt-t1 { display: flex; flex-direction: column; }
 #rt-t1 .lc-box { flex: 1; display: flex; }
 #rt-t1 .lc-table { height: 100%; }
+#rt-t2 .lc-table { font-size: 14px; }
+#rt-t2 .lc-table th, #rt-t2 .lc-row td, #rt-t2 tfoot td { white-space: nowrap; padding: 8px 14px; }
+#rt-t2 .lc-table th.lc-n, #rt-t2 td.lc-n { width: 9rem; }
+#rt-t2 .iv-child td { padding: 6px 14px; }
