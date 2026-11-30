@@ -840,7 +840,7 @@ padding: var(--cds-pad-xs) .4rem; border-bottom: 2px solid var(--dm-orange); whi
 <div class="ag-fila2">
 <section class="dm-card" id="rt-canal"><h2 class="dm-h2">Forecast vs real por canal</h2><div class="dm-legend"><span><span class="dm-sw dm-sw-o"></span>Forecast</span><span><span class="dm-sw dm-sw-g"></span>Real facturado</span></div>
 <div class="dm-chart" data-draw="rt-canal" data-source="ritmo"></div></section>
-<section class="dm-card" id="rt-t1"><h2 class="dm-h2">Por canal: cómo vamos</h2><div class="lc-box"><table class="lc-table"><thead><tr><th>Canal</th><th class="lc-n">Forecast</th><th class="lc-n">Real</th><th class="lc-n">Cumpl.</th><th class="lc-n">Falta</th><th class="lc-n">Kilos</th><th class="lc-n">Cómo vamos</th><th class="lc-n">Brecha</th></tr></thead><tbody data-draw="rt-t1" data-source="ritmo"></tbody><tfoot data-draw="rt-t1f" data-source="ritmo"></tfoot></table></div><p class="dm-note rt-t1n" data-draw="rt-t1n" data-source="ritmo"></p></section>
+<section class="dm-card" id="rt-t1"><h2 class="dm-h2">Por canal: cómo vamos</h2><div class="lc-box"><table class="lc-table"><thead><tr><th>Canal</th><th class="lc-n">Forecast</th><th class="lc-n">Real</th><th class="lc-n">Cumpl.</th><th class="lc-n">Falta</th><th class="lc-n">Kilos</th><th class="lc-n">Cómo vamos</th><th class="lc-n">Brecha</th></tr></thead><tbody data-draw="rt-t1" data-source="ritmo"></tbody><tfoot data-draw="rt-t1f" data-source="ritmo"></tfoot></table></div></section>
 </div>
 <div class="ag-fila2">
 <section class="dm-card" id="rt-t2"><h2 class="dm-h2">Por cliente</h2><div class="lc-box"><table class="lc-table"><thead><tr><th></th><th>Cliente</th><th class="lc-n">Forecast</th><th class="lc-n">Real</th><th class="lc-n">Kilos</th><th class="lc-n">Cumplimiento</th><th class="lc-n">Falta</th><th class="lc-n">Fuera del forecast</th></tr></thead><tbody data-draw="rt-t2" data-source="ritmo"></tbody><tfoot data-draw="rt-t2f" data-source="ritmo"></tfoot></table></div></section>
@@ -2819,7 +2819,9 @@ w.append(p, bar, t); cell.append(w); td(AL.mill(r.costo), 'lc-n'); tb.append(tr)
 #rt-t1 .lc-table th, #rt-t1 .lc-table td { white-space: nowrap; padding: 9px 8px; }
 #rt-t1 .lc-table th { line-height: 1.2; }
 #rt-t1 tfoot td { padding: 10px 8px; }
-#rt-t1 .rt-t1n { margin: var(--cds-gap-sm) 0 0; }
+#rt-t1 { display: flex; flex-direction: column; }
+#rt-t1 .lc-box { flex: 1; display: flex; }
+#rt-t1 .lc-table { height: 100%; }
 </style>
 <script>
 // Tablero Supply Chain Don Maíz · subpestaña Ritmo de venta (Nivel de servicio). Forecast del mes vs cantidad facturada (dataset ritmo).
@@ -2908,8 +2910,6 @@ RT.grp(s.R, 'canal').filter((o) => o.fc > 0).forEach((o) => { const tr = documen
 // Total = todo lo facturado de la selección, igual que las tarjetas (incluye los kilos de canales sin forecast, que no se listan).
 dash.draw('rt-t1f', (tf) => { tf.replaceChildren(); const s = RT.sel(); if (!s) return; const tr = document.createElement('tr'), t = RT.sum(s.R), cs = [...new Set(s.R.map((r) => r.canal))];
 rtF1(tr, t, 'Total', RT.como(s.mes, cs)); tf.append(tr); });
-dash.draw('rt-t1n', (el) => { const s = RT.sel(); if (!s) { el.textContent = ''; return; } const o = RT.sum(s.R.filter((r) => !(d3.sum(s.R.filter((x) => x.canal === r.canal), (x) => x.fc) > 0))), k = o.kg + o.kgFuera;
-el.hidden = !(k >= 0.5); el.textContent = k >= 0.5 ? 'Kilos: todo lo facturado en el mes, igual que la tarjeta. El total incluye ' + RT.u(k) + ' kg de canales sin forecast (exportación, venta interna), que no se listan.' : ''; });
 // Tabla 2 · por cliente (en Moderno, la cadena; en los demás, el canal) con + por referencia y bodega.
 const rtT2 = (tb) => { tb.replaceChildren(); const s = RT.sel(); if (!s) return; const O = window.RTopen.cli;
 d3.rollups(s.R, (v) => v, (r) => RT.lab.cli(r)).map(([k, v]) => ({ k, v, ...RT.sum(v) })).sort((a, b) => b.fc - a.fc || b.real - a.real).forEach((o) => {
@@ -2934,6 +2934,6 @@ const R = rtTq(s); RT.celdas(tr, RT.sum(R), (c) => { c(''); c('Total · ' + new 
 </script>
 
 </div>
-<p class="web-foot">Versión web del tablero. Datos actualizados: 30/11/2026 12:45 PM.</p>
+<p class="web-foot">Versión web del tablero. Datos actualizados: 30/11/2026 12:48 PM.</p>
 </body>
 </html>

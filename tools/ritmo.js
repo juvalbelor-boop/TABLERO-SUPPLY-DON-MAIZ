@@ -84,8 +84,6 @@ RT.grp(s.R, 'canal').filter((o) => o.fc > 0).forEach((o) => { const tr = documen
 // Total = todo lo facturado de la selección, igual que las tarjetas (incluye los kilos de canales sin forecast, que no se listan).
 dash.draw('rt-t1f', (tf) => { tf.replaceChildren(); const s = RT.sel(); if (!s) return; const tr = document.createElement('tr'), t = RT.sum(s.R), cs = [...new Set(s.R.map((r) => r.canal))];
 rtF1(tr, t, 'Total', RT.como(s.mes, cs)); tf.append(tr); });
-dash.draw('rt-t1n', (el) => { const s = RT.sel(); if (!s) { el.textContent = ''; return; } const o = RT.sum(s.R.filter((r) => !(d3.sum(s.R.filter((x) => x.canal === r.canal), (x) => x.fc) > 0))), k = o.kg + o.kgFuera;
-el.hidden = !(k >= 0.5); el.textContent = k >= 0.5 ? 'Kilos: todo lo facturado en el mes, igual que la tarjeta. El total incluye ' + RT.u(k) + ' kg de canales sin forecast (exportación, venta interna), que no se listan.' : ''; });
 // Tabla 2 · por cliente (en Moderno, la cadena; en los demás, el canal) con + por referencia y bodega.
 const rtT2 = (tb) => { tb.replaceChildren(); const s = RT.sel(); if (!s) return; const O = window.RTopen.cli;
 d3.rollups(s.R, (v) => v, (r) => RT.lab.cli(r)).map(([k, v]) => ({ k, v, ...RT.sum(v) })).sort((a, b) => b.fc - a.fc || b.real - a.real).forEach((o) => {
