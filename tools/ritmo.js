@@ -13,7 +13,9 @@ const sel = (sin) => { const R = V(); if (!R) return null; const ms = meses(), p
 const mes = ms.includes(p.rt_mes) ? p.rt_mes : cr[cr.length - 1] || ms[0];
 return { mes, p, R: R.filter((r) => r.mes === mes && pasa(r, p, sin)) }; };
 // Real = solo lo facturado en las líneas del forecast del mes (fl = 1), como el comparativo del gerente; lo demás es 'fuera del forecast'.
-const sum = (v) => ({ fc: d3.sum(v, (r) => r.fc), real: d3.sum(v, (r) => (r.fl === 0 ? 0 : r.real)), kg: d3.sum(v, (r) => (r.fl === 0 ? 0 : r.kg || 0)), fuera: d3.sum(v, (r) => (r.fl === 0 ? r.real : 0)) });
+const sum = (v) => ({ fc: d3.sum(v, (r) => r.fc), real: d3.sum(v, (r) => (r.fl === 0 ? 0 : r.real)), kg: d3.sum(v, (r) => (r.fl === 0 ? 0 : r.kg || 0)), fuera: d3.sum(v, (r) => (r.fl === 0 ? r.real : 0)),
+vf: d3.sum(v, (r) => (r.fl === 0 ? 0 : r.vf || 0)), vfFuera: d3.sum(v, (r) => (r.fl === 0 ? r.vf || 0 : 0)), kgFuera: d3.sum(v, (r) => (r.fl === 0 ? r.kg || 0 : 0)) });
+const mill = (v) => '$' + DM.f1.format(v / 1e6) + ' mill.';
 const pct = (o) => (o.fc > 0 ? o.real / o.fc : null);
 const u = (v) => DM.f0.format(Math.round(v)), sg = (v) => (Math.round(v) > 0 ? '+' : Math.round(v) < 0 ? '−' : '') + u(Math.abs(v));
 const pt = (v) => (v == null ? 'Sin forecast' : DM.f1.format(v * 100) + ' %');
@@ -52,7 +54,7 @@ c(o.fc > 0 ? (fa > 0 ? u(fa) : 'Cumplido') : '—', 'lc-n', o.fc > 0 ? (fa > 0 ?
 if (desv) { const dv = Math.round(o.real - o.fc); c(sg(dv), 'lc-n', dv < 0 ? 'var(--dm-crit)' : dv > 0 ? 'var(--dm-ok)' : null); } return c; };
 const btn = (set, key, txt, redraw) => { const open = set.has(key), b = document.createElement('button'); b.type = 'button'; b.className = 'iv-exp'; b.textContent = open ? '−' : '+';
 b.setAttribute('aria-expanded', String(open)); b.setAttribute('aria-label', (open ? 'Ocultar ' : 'Ver ') + txt); b.onclick = () => { if (open) set.delete(key); else set.add(key); redraw(); }; return b; };
-return { all, V, meses, sel, sum, pct, u, sg, pt, col, mesL, como, grp, bars, celdas, btn, lab, KS, norm };
+return { all, V, meses, sel, sum, pct, u, sg, pt, col, mesL, como, grp, bars, celdas, btn, lab, KS, norm, mill };
 })();
 if (!window.RTopen || !window.RTopen.cli || !window.RTopen.ref) window.RTopen = { cli: new Set(), ref: new Set() };
 // Filtros con buscador: <input type="search" list=…> en la página; aquí se dibujan las opciones (datalist) y se escucha el cambio.
@@ -65,8 +67,10 @@ dash.draw('rt-kpis', (el) => {
 const s = RT.sel(); if (!s) { DM.fail(el, dash.data('ritmo').status); return; }
 const t = RT.sum(s.R), p = RT.pct(t), e = NS.est(), g = e && e.guardado && e.guardado.slice(0, 7).replace('-', '') === s.mes ? e.guardado : null;
 const tile = (l, v, d, c) => { const w = document.createElement('div'); w.className = 'dm-tile'; [[l, 'dm-tile-l'], [v, 'dm-tile-v'], [d, 'dm-tile-d']].forEach(([x, k]) => { const sp = document.createElement('span'); sp.className = k; sp.textContent = x; if (c && k === 'dm-tile-v') sp.style.color = c; w.append(sp); }); return w; };
-el.replaceChildren(tile('Total forecast del mes', RT.u(t.fc), 'Paquetes · ' + RT.mesL(s.mes)), tile('Cantidad facturada', RT.u(t.real), (g ? 'Al ' + DM.fDate(g) + ' · ' : '') + RT.u(t.kg) + ' kg · fuera del forecast: ' + RT.u(t.fuera)),
-tile('Cumplimiento del mes', RT.pt(p), 'Desviación: ' + RT.sg(t.real - t.fc) + ' paquetes', RT.col(p)));
+el.replaceChildren(tile('Total forecast del mes', RT.u(t.fc), 'Paquetes · ' + RT.mesL(s.mes)), tile('Cantidad facturada', RT.u(t.real), (g ? 'Paquetes al ' + DM.fDate(g) + ' · ' : 'Paquetes · ') + 'fuera del forecast: ' + RT.u(t.fuera)),
+tile('Cumplimiento del mes', RT.pt(p), 'Desviación: ' + RT.sg(t.real - t.fc) + ' paquetes', RT.col(p)),
+tile('Total kilos facturados', RT.u(t.kg) + ' kg', 'Fuera del forecast: ' + RT.u(t.kgFuera) + ' kg'),
+tile('Total facturado', RT.mill(t.vf), 'Fuera del forecast: ' + RT.mill(t.vfFuera)));
 });
 dash.draw('rt-canal', (el) => { const s = RT.sel(); if (!s) { DM.fail(el, dash.data('ritmo').status); return; } RT.bars(el, RT.grp(s.R, 'canal'), 'Forecast vs real por canal'); });
 dash.draw('rt-seg', (el) => { const s = RT.sel(); if (!s) { DM.fail(el, dash.data('ritmo').status); return; } RT.bars(el, RT.grp(s.R, 'seg'), 'Forecast vs real por segmento'); });

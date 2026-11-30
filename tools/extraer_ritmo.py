@@ -2,7 +2,7 @@
 Uso: python -I extraer_ritmo.py Forecast.xlsx "Nivel de servicio por canal.xlsx" Maestros.xlsx CARPETA_SALIDA
         [--cuota "Cuota Ventas por día MES.xlsx"] [--pesos pesos.json] [--reparto reparto_AAAAMM.json ...]
 Genera ritmo.json con filas planas:
-  tipo 'v': mes (AAAAMM), canal, cli, bod, ref, desc, seg, fc (forecast, paquetes), real (Suma de Cant_Facturada), kg (real × peso),
+  tipo 'v': mes (AAAAMM), canal, cli, bod, ref, desc, seg, fc (forecast, paquetes), real (Suma de Cant_Facturada), kg (real × peso), vf (Suma de ValorFacturadoPedido, $),
             fl = 1 si la línea cliente-bodega-referencia está en el forecast del mes (aunque sea 0); el cumplimiento usa solo el real con fl = 1
             (regla del comparativo del gerente, 27-nov-2026); lo demás es 'fuera del forecast'. --lineas trae la lista del mes (noviembre: hoja BASE).
   tipo 'c': mes, canal, fecha (AAAA-MM-DD), cv (cuota del canal ese día, hoja FORMATO TI del archivo de cuota, columnas B:F).
@@ -67,6 +67,8 @@ def prep(n):
     n['canal'] = n[cc].where(n[cc].notna() & (n[cc].astype(str).str.strip() != '') & (n[cc].astype(str).str.strip().str.upper() != '(EN BLANCO)'), 'SIN CANAL').astype(str).str.strip().str.upper().replace({'TAT': 'DISTRIBUIDORES'})
     n['cli'] = [str(s).strip() if cn == 'MODERNO' and cs and pd.notna(s) else cn for cn, s in zip(n.canal, n[cs] if cs else n.canal)]
     n['ref'] = n[cr].map(ref); n['real'] = pd.to_numeric(n[cf]).fillna(0)
+    cv = next((c for c in n.columns if 'VALORFACTURADO' in c.upper().replace(' ', '')), None)   # valor facturado ($), 30-nov-2026
+    n['vf'] = pd.to_numeric(n[cv]).fillna(0) if cv else 0.0
     n['bod'] = [str(b).strip() if pd.notna(b) and str(b).strip() else 'SIN BODEGA' for b in n['Bodega']] if 'Bodega' in n.columns else 'SIN BODEGA'
     n['desc'] = n[cd].map(lambda d: ' '.join(str(d).split())) if cd else ''
     return n
@@ -100,19 +102,22 @@ for col in cols:
     elif (fm.cli == 'MODERNO').any(): avisos.append(f'{mes}: el forecast de MODERNO no viene por cliente (queda como MODERNO)')
     K = ['canal', 'cli', 'bod', 'ref']
     a = fm.groupby(K).fc.sum(); a = a[a.abs() > 1e-9]
-    b = n[n.mes == mes].groupby(K).real.sum(); b = b[b != 0]
+    b = n[n.mes == mes].groupby(K).real.sum(); bv = n[n.mes == mes].groupby(K).vf.sum(); b = b[(b != 0) | (bv.reindex(b.index).fillna(0) != 0)]
     if abs(a.sum() - f[col].sum()) > 0.5: err.append(f'{mes}: forecast {a.sum():,.0f} ≠ Excel {f[col].sum():,.0f}')
     t0 = float(n0.loc[n0.mes == mes, 'real'].sum())
     if abs(b.sum() - t0) > 0.5: err.append(f'{mes}: real con bodega {b.sum():,.0f} ≠ hoja de nivel de servicio {t0:,.0f}')
+    v0 = float(n0.loc[n0.mes == mes, 'vf'].sum())
+    if abs(bv.sum() - v0) > 1: err.append(f'{mes}: valor facturado con bodega {bv.sum():,.0f} ≠ hoja de nivel de servicio {v0:,.0f}')
     L = lin.get(mes) or {(k[1], k[2], k[3]) for k in a.index}   # sin lista: las líneas con forecast del mes
     ceros = {('MODERNO' if c not in BASE else c, c, bo, r) for (c, bo, r) in L} - set(a.index) - set(b.index)
-    for k in sorted(set(a.index) | set(b.index) | ceros):
+    for k in sorted(set(a.index) | set(b.index) | set(bv[bv != 0].index) | ceros):
         re_ = float(b.get(k, 0)); pz = peso.get(k[3]); fl = 1 if (k[1], k[2], k[3]) in L else 0
         if re_ and pz is None: sin_peso[k[3]] = sin_peso.get(k[3], 0) + re_
         rows.append(dict(tipo='v', mes=mes, canal=k[0], cli=k[1], bod=bnom.get(k[2], k[2].title()), ref=k[3], desc=desc.get(k[3], ''), seg=segm.get(k[3], 'SIN CLASIFICAR'),
-                         fc=round(float(a.get(k, 0)), 2), real=re_, kg=round(re_ * (pz or 0), 2), fl=fl))
+                         fc=round(float(a.get(k, 0)), 2), real=re_, kg=round(re_ * (pz or 0), 2), vf=round(float(bv.get(k, 0)), 2), fl=fl))
     resumen[mes] = dict(fc=round(float(a.sum()), 2), real=float(b.sum()), real_lineas=sum(r['real'] for r in rows if r['mes'] == mes and r['fl']),
-                        fuera=sum(r['real'] for r in rows if r['mes'] == mes and not r['fl']), lineas=len(L))
+                        fuera=sum(r['real'] for r in rows if r['mes'] == mes and not r['fl']), lineas=len(L), vf=round(float(bv.sum()), 2),
+                        vf_lineas=round(sum(r['vf'] for r in rows if r['mes'] == mes and r['fl']), 2))
 mod = openpyxl.load_workbook(A.nx, read_only=True).properties.modified
 os.makedirs(A.out, exist_ok=True)
 json.dump(rows + cuota, open(os.path.join(A.out, 'ritmo.json'), 'w'), ensure_ascii=False, separators=(',', ':'))

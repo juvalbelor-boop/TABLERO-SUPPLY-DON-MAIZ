@@ -4,7 +4,8 @@
 #ritmo .lc-table td { padding: 5px 12px; }
 #ritmo td.lc-n { font-weight: 700; }
 #ritmo tfoot td { position: sticky; bottom: 0; z-index: 1; background: #E4E6F6; font-weight: 800; color: var(--dm-green-dk); border-top: 2px solid var(--dm-green); padding: 8px 12px; }
-#ritmo .rt-tiles .dm-tile-v { font-size: 2rem; }
+#ritmo .rt-tiles .dm-tile-v { font-size: 1.7rem; white-space: nowrap; }
+#ritmo .rt-tiles { grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); }
 #ritmo input.rt-q { min-width: 11rem; }
 #ritmo input.rt-q[data-k="ref"], #ritmo input.rt-q[data-k="cli"] { min-width: 16rem; }
 #ritmo .iv-child td.iv-city { white-space: normal; }
