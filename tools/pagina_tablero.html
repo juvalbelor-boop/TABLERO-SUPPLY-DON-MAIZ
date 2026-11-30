@@ -278,10 +278,10 @@ padding: var(--cds-pad-xs) .4rem; border-bottom: 2px solid var(--dm-orange); whi
 <div class="dm">
 <nav class="dm-maintabs" role="tablist" aria-label="Pestañas principales">
 <button class="dm-main-tab" type="button" role="tab" data-main="supply" aria-selected="true">Tablero principal Supply</button>
-<button class="dm-main-tab" type="button" role="tab" data-main="ns" aria-selected="false">Nivel de servicio</button>
-<button class="dm-main-tab" type="button" role="tab" data-main="planeacion" aria-selected="false">Planeación</button>
-<button class="dm-main-tab" type="button" role="tab" data-main="produccion" aria-selected="false">Producción</button>
-<button class="dm-main-tab" type="button" role="tab" data-main="logistica" aria-selected="false">Logística</button>
+<button class="dm-main-tab" type="button" role="tab" data-main="ns" aria-selected="false" aria-haspopup="true" aria-expanded="false">Nivel de servicio<span class="dm-cur" data-for="ns" hidden> · General</span><span class="dm-cur" data-for="ritmo" hidden> · Ritmo de venta</span><span class="dm-chev" aria-hidden="true">▾</span></button>
+<button class="dm-main-tab" type="button" role="tab" data-main="planeacion" aria-selected="false" aria-haspopup="true" aria-expanded="false">Planeación<span class="dm-cur" data-for="inventarios" hidden> · Inventario</span><span class="dm-cur" data-for="agotados" hidden> · Agotados</span><span class="dm-chev" aria-hidden="true">▾</span></button>
+<button class="dm-main-tab" type="button" role="tab" data-main="produccion" aria-selected="false" aria-haspopup="true" aria-expanded="false">Producción<span class="dm-cur" data-for="mps" hidden> · MPS</span><span class="dm-cur" data-for="otif" hidden> · OTIF</span><span class="dm-chev" aria-hidden="true">▾</span></button>
+<button class="dm-main-tab" type="button" role="tab" data-main="logistica" aria-selected="false" aria-haspopup="true" aria-expanded="false">Logística<span class="dm-cur" data-for="gasto" hidden> · Gasto logístico</span><span class="dm-cur" data-for="almmp" hidden> · Almacén MP</span><span class="dm-cur" data-for="almcav" hidden> · Almacén PT (CAVAS)</span><span class="dm-chev" aria-hidden="true">▾</span></button>
 </nav>
 <div class="dm-subbar">
 <nav class="dm-tabs dm-sub" data-grupo="ns" hidden role="tablist" aria-label="Subpestañas de Nivel de servicio"><button class="pr-tab" type="button" role="tab" data-sub="ns" aria-selected="false">Nivel de servicio</button><button class="pr-tab" type="button" role="tab" data-sub="ritmo" aria-selected="false">Ritmo de venta</button></nav>

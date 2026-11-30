@@ -12,20 +12,24 @@ const inv = window.DMmain === 'inventarios';
 document.querySelectorAll('.dm-main-tab').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.main === window.DMmain || (GRUPOS[b.dataset.main] || []).includes(window.DMmain))));
 document.querySelectorAll('.pr-tab').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.sub === window.DMmain)));
 // Barra de subpestañas justo debajo de la pestaña principal activa (30-nov-2026)
-const gAct = grupoDe(window.DMmain);
-document.querySelectorAll('.dm-subbar .dm-sub').forEach((n) => { n.hidden = n.dataset.grupo !== gAct; if (n.hidden) return;
-const mb = document.querySelector(`.dm-main-tab[data-main="${n.dataset.grupo}"]`), bar = n.parentElement;
-if (mb && bar) { n.style.marginLeft = '0px'; const x = mb.getBoundingClientRect().left - bar.getBoundingClientRect().left; n.style.marginLeft = Math.max(0, Math.min(x, bar.clientWidth - n.offsetWidth)) + 'px'; } });
+// Menú desplegable de subpestañas (30-nov-2026): se abre al hacer clic en la pestaña principal; la pestaña activa muestra la vista elegida.
+document.querySelectorAll('.dm-cur').forEach((s) => { s.hidden = s.dataset.for !== window.DMmain; });
+document.querySelectorAll('.dm-subbar .dm-sub').forEach((n) => { const open = n.dataset.grupo === window.DMopen; n.hidden = !open;
+const mb = document.querySelector(`.dm-main-tab[data-main="${n.dataset.grupo}"]`); if (mb) mb.setAttribute('aria-expanded', String(open)); if (!open || !mb) return;
+const bar = n.parentElement, x = mb.getBoundingClientRect().left - bar.getBoundingClientRect().left; n.style.left = Math.max(0, Math.min(x, bar.clientWidth - n.offsetWidth)) + 'px'; });
 document.querySelectorAll('.dm-main').forEach((p) => { p.hidden = p.id !== window.DMmain; });
 document.querySelectorAll('.dm-tab').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.tab === window.DMtab)));
 document.querySelectorAll('.dm-page').forEach((p) => { p.hidden = !inv || p.id !== window.DMtab; });
 document.querySelectorAll('.dm-band .dm-filters, .dm-band .dm-take, .dm-band .iv-subnav').forEach((el) => { el.hidden = !inv; });
 };
-document.querySelectorAll('.dm-main-tab').forEach((b) => b.addEventListener('click', () => {
-const g = GRUPOS[b.dataset.main]; window.DMmain = g ? (window.DMlast[b.dataset.main] || g[0]) : b.dataset.main; applyTab(); dash.setLink(window.DMmain === 'inventarios' ? window.DMtab : window.DMmain);
+document.querySelectorAll('.dm-main-tab').forEach((b) => b.addEventListener('click', (e) => {
+if (GRUPOS[b.dataset.main]) { e.stopPropagation(); window.DMopen = window.DMopen === b.dataset.main ? null : b.dataset.main; applyTab(); return; }
+window.DMopen = null; window.DMmain = b.dataset.main; applyTab(); dash.setLink(window.DMmain === 'inventarios' ? window.DMtab : window.DMmain);
 }));
 document.querySelectorAll('.dm-tab').forEach((b) => b.addEventListener('click', () => { window.DMtab = b.dataset.tab; applyTab(); dash.setLink(b.dataset.tab); }));
-document.querySelectorAll('.pr-tab').forEach((b) => b.addEventListener('click', () => { window.DMmain = b.dataset.sub; const g = grupoDe(b.dataset.sub); if (g) window.DMlast[g] = b.dataset.sub; applyTab(); dash.setLink(b.dataset.sub); }));
+document.addEventListener('click', (e) => { if (window.DMopen && !e.target.closest('.dm-subbar')) { window.DMopen = null; applyTab(); } });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && window.DMopen) { window.DMopen = null; applyTab(); } });
+document.querySelectorAll('.pr-tab').forEach((b) => b.addEventListener('click', () => { window.DMopen = null; window.DMmain = b.dataset.sub; const g = grupoDe(b.dataset.sub); if (g) window.DMlast[g] = b.dataset.sub; applyTab(); dash.setLink(b.dataset.sub); }));
 document.querySelectorAll('.dm-catsel').forEach((s) => s.addEventListener('change', () => dash.setParams({ cat: s.value })));
 dash.onData(() => {
 applyTab();

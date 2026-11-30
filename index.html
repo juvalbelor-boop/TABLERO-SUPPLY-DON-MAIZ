@@ -355,10 +355,10 @@ padding: var(--cds-pad-xs) .4rem; border-bottom: 2px solid var(--dm-orange); whi
 <div class="dm">
 <nav class="dm-maintabs" role="tablist" aria-label="Pestañas principales">
 <button class="dm-main-tab" type="button" role="tab" data-main="supply" aria-selected="true">Tablero principal Supply</button>
-<button class="dm-main-tab" type="button" role="tab" data-main="ns" aria-selected="false">Nivel de servicio</button>
-<button class="dm-main-tab" type="button" role="tab" data-main="planeacion" aria-selected="false">Planeación</button>
-<button class="dm-main-tab" type="button" role="tab" data-main="produccion" aria-selected="false">Producción</button>
-<button class="dm-main-tab" type="button" role="tab" data-main="logistica" aria-selected="false">Logística</button>
+<button class="dm-main-tab" type="button" role="tab" data-main="ns" aria-selected="false" aria-haspopup="true" aria-expanded="false">Nivel de servicio<span class="dm-cur" data-for="ns" hidden> · General</span><span class="dm-cur" data-for="ritmo" hidden> · Ritmo de venta</span><span class="dm-chev" aria-hidden="true">▾</span></button>
+<button class="dm-main-tab" type="button" role="tab" data-main="planeacion" aria-selected="false" aria-haspopup="true" aria-expanded="false">Planeación<span class="dm-cur" data-for="inventarios" hidden> · Inventario</span><span class="dm-cur" data-for="agotados" hidden> · Agotados</span><span class="dm-chev" aria-hidden="true">▾</span></button>
+<button class="dm-main-tab" type="button" role="tab" data-main="produccion" aria-selected="false" aria-haspopup="true" aria-expanded="false">Producción<span class="dm-cur" data-for="mps" hidden> · MPS</span><span class="dm-cur" data-for="otif" hidden> · OTIF</span><span class="dm-chev" aria-hidden="true">▾</span></button>
+<button class="dm-main-tab" type="button" role="tab" data-main="logistica" aria-selected="false" aria-haspopup="true" aria-expanded="false">Logística<span class="dm-cur" data-for="gasto" hidden> · Gasto logístico</span><span class="dm-cur" data-for="almmp" hidden> · Almacén MP</span><span class="dm-cur" data-for="almcav" hidden> · Almacén PT (CAVAS)</span><span class="dm-chev" aria-hidden="true">▾</span></button>
 </nav>
 <div class="dm-subbar">
 <nav class="dm-tabs dm-sub" data-grupo="ns" hidden role="tablist" aria-label="Subpestañas de Nivel de servicio"><button class="pr-tab" type="button" role="tab" data-sub="ns" aria-selected="false">Nivel de servicio</button><button class="pr-tab" type="button" role="tab" data-sub="ritmo" aria-selected="false">Ritmo de venta</button></nav>
@@ -1043,20 +1043,24 @@ const inv = window.DMmain === 'inventarios';
 document.querySelectorAll('.dm-main-tab').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.main === window.DMmain || (GRUPOS[b.dataset.main] || []).includes(window.DMmain))));
 document.querySelectorAll('.pr-tab').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.sub === window.DMmain)));
 // Barra de subpestañas justo debajo de la pestaña principal activa (30-nov-2026)
-const gAct = grupoDe(window.DMmain);
-document.querySelectorAll('.dm-subbar .dm-sub').forEach((n) => { n.hidden = n.dataset.grupo !== gAct; if (n.hidden) return;
-const mb = document.querySelector(`.dm-main-tab[data-main="${n.dataset.grupo}"]`), bar = n.parentElement;
-if (mb && bar) { n.style.marginLeft = '0px'; const x = mb.getBoundingClientRect().left - bar.getBoundingClientRect().left; n.style.marginLeft = Math.max(0, Math.min(x, bar.clientWidth - n.offsetWidth)) + 'px'; } });
+// Menú desplegable de subpestañas (30-nov-2026): se abre al hacer clic en la pestaña principal; la pestaña activa muestra la vista elegida.
+document.querySelectorAll('.dm-cur').forEach((s) => { s.hidden = s.dataset.for !== window.DMmain; });
+document.querySelectorAll('.dm-subbar .dm-sub').forEach((n) => { const open = n.dataset.grupo === window.DMopen; n.hidden = !open;
+const mb = document.querySelector(`.dm-main-tab[data-main="${n.dataset.grupo}"]`); if (mb) mb.setAttribute('aria-expanded', String(open)); if (!open || !mb) return;
+const bar = n.parentElement, x = mb.getBoundingClientRect().left - bar.getBoundingClientRect().left; n.style.left = Math.max(0, Math.min(x, bar.clientWidth - n.offsetWidth)) + 'px'; });
 document.querySelectorAll('.dm-main').forEach((p) => { p.hidden = p.id !== window.DMmain; });
 document.querySelectorAll('.dm-tab').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.tab === window.DMtab)));
 document.querySelectorAll('.dm-page').forEach((p) => { p.hidden = !inv || p.id !== window.DMtab; });
 document.querySelectorAll('.dm-band .dm-filters, .dm-band .dm-take, .dm-band .iv-subnav').forEach((el) => { el.hidden = !inv; });
 };
-document.querySelectorAll('.dm-main-tab').forEach((b) => b.addEventListener('click', () => {
-const g = GRUPOS[b.dataset.main]; window.DMmain = g ? (window.DMlast[b.dataset.main] || g[0]) : b.dataset.main; applyTab(); dash.setLink(window.DMmain === 'inventarios' ? window.DMtab : window.DMmain);
+document.querySelectorAll('.dm-main-tab').forEach((b) => b.addEventListener('click', (e) => {
+if (GRUPOS[b.dataset.main]) { e.stopPropagation(); window.DMopen = window.DMopen === b.dataset.main ? null : b.dataset.main; applyTab(); return; }
+window.DMopen = null; window.DMmain = b.dataset.main; applyTab(); dash.setLink(window.DMmain === 'inventarios' ? window.DMtab : window.DMmain);
 }));
 document.querySelectorAll('.dm-tab').forEach((b) => b.addEventListener('click', () => { window.DMtab = b.dataset.tab; applyTab(); dash.setLink(b.dataset.tab); }));
-document.querySelectorAll('.pr-tab').forEach((b) => b.addEventListener('click', () => { window.DMmain = b.dataset.sub; const g = grupoDe(b.dataset.sub); if (g) window.DMlast[g] = b.dataset.sub; applyTab(); dash.setLink(b.dataset.sub); }));
+document.addEventListener('click', (e) => { if (window.DMopen && !e.target.closest('.dm-subbar')) { window.DMopen = null; applyTab(); } });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && window.DMopen) { window.DMopen = null; applyTab(); } });
+document.querySelectorAll('.pr-tab').forEach((b) => b.addEventListener('click', () => { window.DMopen = null; window.DMmain = b.dataset.sub; const g = grupoDe(b.dataset.sub); if (g) window.DMlast[g] = b.dataset.sub; applyTab(); dash.setLink(b.dataset.sub); }));
 document.querySelectorAll('.dm-catsel').forEach((s) => s.addEventListener('change', () => dash.setParams({ cat: s.value })));
 dash.onData(() => {
 applyTab();
@@ -2798,11 +2802,16 @@ w.append(p, bar, t); cell.append(w); td(AL.mill(r.costo), 'lc-n'); tb.append(tr)
 .dm-band .iv-subnav[hidden] { display: none; }
 .dm-band .iv-subnav .dm-tab { background: transparent; color: var(--dm-on-band); border-color: var(--dm-on-band); }
 .dm-band .iv-subnav .dm-tab[aria-selected="true"] { background: var(--dm-on-band); color: var(--dm-green-dk); }
-/* Barra de subpestañas debajo de la pestaña principal activa (30-nov-2026) */
-.dm-subbar { margin: 0 0 10px; }
-.dm-subbar .dm-sub { display: inline-flex; gap: 6px; flex-wrap: wrap; padding: 8px 10px; background: #E4E6F6; border-radius: 0 0 var(--cds-radius) var(--cds-radius); }
+/* Menú desplegable de subpestañas (30-nov-2026) */
+.dm-subbar { position: relative; height: 0; z-index: 60; }
+.dm-subbar .dm-sub { position: absolute; top: 2px; display: flex; flex-direction: column; gap: 2px; min-width: 220px; padding: 6px; background: #FFFFFF; border: 1px solid #C9CBE8; border-radius: var(--cds-radius); box-shadow: 0 8px 24px rgba(12, 17, 152, .15); }
 .dm-subbar .dm-sub[hidden] { display: none; }
-.dm-subbar .pr-tab { padding: 6px 16px; }
+.dm-subbar .pr-tab, .dm-subbar .pr-tab[aria-selected="true"] { border: 0; background: transparent; color: var(--dm-green); text-align: left; padding: 9px 12px; border-radius: 6px; white-space: nowrap; }
+.dm-subbar .pr-tab:hover { background: #F1F2FB; }
+.dm-subbar .pr-tab[aria-selected="true"] { background: #E4E6F6; }
+.dm-subbar .pr-tab[aria-selected="true"]::before { content: "✓ "; }
+.dm-main-tab .dm-chev { margin-left: 6px; font-size: .8em; }
+.dm-main-tab .dm-cur { font-weight: 600; }
 </style>
 <script>
 // Tablero Supply Chain Don Maíz · subpestaña Ritmo de venta (Nivel de servicio). Forecast del mes vs cantidad facturada (dataset ritmo).
@@ -2908,6 +2917,6 @@ const R = rtTq(s); RT.celdas(tr, RT.sum(R), (c) => { c(''); c('Total · ' + new 
 </script>
 
 </div>
-<p class="web-foot">Versión web del tablero. Datos actualizados: 30/11/2026 11:50 AM.</p>
+<p class="web-foot">Versión web del tablero. Datos actualizados: 30/11/2026 11:59 AM.</p>
 </body>
 </html>
