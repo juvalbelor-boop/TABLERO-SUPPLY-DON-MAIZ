@@ -845,7 +845,7 @@ padding: var(--cds-pad-xs) .4rem; border-bottom: 2px solid var(--dm-orange); whi
 <div class="ag-fila2">
 <section class="dm-card" id="rt-t2"><h2 class="dm-h2 rt-h">Cumplimiento y precisión del forecast por cliente · de menor a mayor cumplimiento</h2><div class="lc-box"><table class="lc-table"><thead><tr><th></th><th>Cliente</th><th class="lc-n">Forecast</th><th class="lc-n">Real</th><th class="lc-n">Cumpl.</th><th class="lc-n">Falta</th><th class="lc-n">Kilos</th><th class="lc-n">MAPE</th></tr></thead><tbody data-draw="rt-t2" data-source="ritmo"></tbody><tfoot data-draw="rt-t2f" data-source="ritmo"></tfoot></table></div></section>
 </div>
-<section class="dm-card" id="rt-tabla"><h2 class="dm-h2 rt-h">Cumplimiento y precisión del forecast por referencia (SKU)<span class="rt-tmes"> · <span data-draw="rt-mes-t2" data-source="ritmo"></span></span></h2><input class="dm-select rt-qt" type="search" placeholder="Buscar código o nombre" aria-label="Buscar en la tabla por SKU"><div class="lc-box"><table class="lc-table"><thead><tr><th></th><th>Ref</th><th>Producto</th><th>Segmento</th><th class="lc-n">Forecast</th><th class="lc-n">Real</th><th class="lc-n">Cumpl.</th><th class="lc-n">Falta</th><th class="lc-n">Kilos</th><th class="lc-n">MAPE</th></tr></thead><tbody data-draw="rt-t" data-source="ritmo"></tbody><tfoot data-draw="rt-tot" data-source="ritmo"></tfoot></table></div></section>
+<section class="dm-card" id="rt-tabla"><h2 class="dm-h2 rt-h">Cumplimiento y precisión del forecast por referencia (SKU)<span class="rt-tmes"> · <span data-draw="rt-mes-t2" data-source="ritmo"></span></span></h2><div class="rt-tbar"><input class="dm-select rt-qt" type="search" placeholder="Buscar código o nombre" aria-label="Buscar en la tabla por SKU"><select class="dm-select rt-ts" data-draw="rt-ts" data-source="ritmo" aria-label="Filtrar por segmento"></select></div><div class="lc-box"><table class="lc-table"><thead><tr><th></th><th>Ref</th><th>Producto</th><th class="lc-n">Forecast</th><th class="lc-n">Real</th><th class="lc-n">Cumpl.</th><th class="lc-n">Falta</th><th class="lc-n">Kilos</th><th class="lc-n">MAPE</th></tr></thead><tbody data-draw="rt-t" data-source="ritmo"></tbody><tfoot data-draw="rt-tot" data-source="ritmo"></tfoot></table></div></section>
 </section>
 
 <section class="dm-main" id="gasto" role="tabpanel" hidden>
@@ -2795,8 +2795,11 @@ w.append(p, bar, t); cell.append(w); td(AL.mill(r.costo), 'lc-n'); tb.append(tr)
 #rt-t1 .lc-table, #rt-t2 .lc-table { font-size: 13px; table-layout: auto; }
 #rt-t1 :is(td, th), #rt-t2 :is(td, th) { white-space: normal; overflow: visible; text-overflow: clip; padding-left: 8px; padding-right: 8px; }
 #rt-t2 th:first-child { width: 5%; }
-#rt-tabla input.rt-qt { width: 20rem; max-width: 100%; margin: 0 0 10px; }
-#rt-tabla th:nth-child(1) { width: 4%; } #rt-tabla th:nth-child(2) { width: 7%; } #rt-tabla th:nth-child(4) { width: 10%; }
+#rt-tabla .rt-tbar { display: flex; flex-wrap: wrap; gap: 10px; margin: 0 0 10px; }
+#rt-tabla input.rt-qt { width: 20rem; max-width: 100%; margin: 0; }
+#rt-tabla select.rt-ts { width: 14rem; max-width: 100%; }
+#rt-tabla th:nth-child(1) { width: 48px; } #rt-tabla th:nth-child(2) { width: 6%; } #rt-tabla th:nth-child(3) { width: 30%; }
+#rt-tabla td.rt-prod { white-space: normal; overflow: visible; text-overflow: clip; font-weight: 600; }
 /* Buscador de "Todas las referencias" (Inventarios), 30-nov-2026 */
 .pp-fam-head input.iv-q { margin-left: auto; margin-right: 10px; width: 16rem; max-width: 45%; }
 /* Selector Resumen inventario / Data dentro del cuadro azul, abajo a la derecha (30-nov-2026) */
@@ -2944,23 +2947,31 @@ dash.draw('rt-t2', rtT2);
 // Total = toda la selección, igual que las tarjetas.
 dash.draw('rt-t2f', (tf) => { tf.replaceChildren(); const s = RT.sel(); if (!s) return; const tr = document.createElement('tr'); rtF2(tr, RT.sum(s.R), (c) => { c(''); c('Total'); }); tf.append(tr); });
 // Tabla 3 · por SKU con + por cliente y bodega.
-const rtTq = (s) => { const q = RT.norm(s.p.rt_tq); if (!q) return s.R; const num = /^\d+$/.test(q); return s.R.filter((r) => r.ref.toLowerCase().startsWith(q) || (!num && RT.norm(r.desc).includes(q))); };
+// Filtros de la tabla por SKU: buscador (código o nombre) y segmento.
+const rtTq = (s) => { const q = RT.norm(s.p.rt_tq), sg = s.p.rt_ts || ''; const num = /^\d+$/.test(q || '');
+return s.R.filter((r) => (!sg || r.seg === sg) && (!q || r.ref.toLowerCase().startsWith(q) || (!num && RT.norm(r.desc).includes(q)))); };
 document.querySelectorAll('input.rt-qt').forEach((i) => i.addEventListener('input', () => dash.setParams({ rt_tq: i.value.trim() || null })));
+document.querySelectorAll('select.rt-ts').forEach((el) => el.addEventListener('change', () => dash.setParams({ rt_ts: el.value || null })));
+dash.draw('rt-ts', (el) => { const s = RT.sel(); if (!s) return; const segs = [...new Set(s.R.filter((r) => r.fc > 0).map((r) => r.seg).filter(Boolean))].sort((a, b) => NS.nom(a).localeCompare(NS.nom(b), 'es'));
+el.replaceChildren(new Option('Todos los segmentos', ''), ...segs.map((g) => new Option(NS.nom(g), g))); el.value = segs.includes(s.p.rt_ts) ? s.p.rt_ts : ''; });
 const rtT3 = (tb) => { tb.replaceChildren(); const s = RT.sel(); if (!s) return; const O = window.RTopen.ref;
 document.querySelectorAll('input.rt-qt').forEach((i) => { if (document.activeElement !== i) i.value = s.p.rt_tq || ''; });
-d3.rollups(rtTq(s), (v) => v, (r) => r.ref).map(([k, v]) => ({ k, v, desc: v[0].desc, seg: v[0].seg, ...RT.sum(v) })).sort((a, b) => b.fc - a.fc || b.real - a.real).forEach((o) => {
+// Solo referencias con forecast (y en el detalle, solo líneas con forecast).
+d3.rollups(rtTq(s), (v) => v, (r) => r.ref).map(([k, v]) => ({ k, v, desc: v[0].desc, seg: v[0].seg, ...RT.sum(v) })).filter((o) => o.fc > 0).sort((a, b) => b.fc - a.fc || b.real - a.real).forEach((o) => {
 const tr = document.createElement('tr'); tr.className = 'lc-row';
-rtF2(tr, o, (c) => { c('', 'lc-c').append(RT.btn(O, o.k, 'clientes y bodegas de ' + o.k, () => rtT3(tb))); c(o.k, 'lc-ref'); c(o.desc).title = o.desc; c(NS.nom(o.seg)); }); tb.append(tr);
-if (O.has(o.k)) o.v.map((x) => ({ x, ...RT.sum([x]) })).sort((a, b) => b.fc - a.fc || b.real - a.real).forEach((y) => { const ch = document.createElement('tr'); ch.className = 'iv-child';
-rtF2(ch, y, (c) => { c(''); c(RT.lab.cli(y.x) + ' — ' + y.x.bod, 'iv-city').colSpan = 3; }); tb.append(ch); }); }); };
+rtF2(tr, o, (c) => { c('', 'lc-c').append(RT.btn(O, o.k, 'clientes y bodegas de ' + o.k, () => rtT3(tb))); c(o.k, 'lc-ref'); c(o.desc, 'rt-prod'); }); tb.append(tr);
+if (O.has(o.k)) o.v.map((x) => ({ x, ...RT.sum([x]) })).filter((y) => y.fc > 0).sort((a, b) => b.fc - a.fc || b.real - a.real).forEach((y) => { const ch = document.createElement('tr'); ch.className = 'iv-child';
+rtF2(ch, y, (c) => { c(''); c(RT.lab.cli(y.x) + ' — ' + y.x.bod, 'iv-city').colSpan = 2; }); tb.append(ch); }); }); };
 dash.draw('rt-t', rtT3);
 dash.draw('rt-tot', (tf) => { tf.replaceChildren(); const s = RT.sel(); if (!s) return; const tr = document.createElement('tr');
-const R = rtTq(s); rtF2(tr, RT.sum(R), (c) => { c(''); c('Total · ' + new Set(R.map((r) => r.ref)).size + ' referencias').colSpan = 3; }); tf.append(tr); });
+// Total = toda la selección (con los filtros de la tabla), igual que las tarjetas cuando no hay filtro.
+const R = rtTq(s), n = d3.rollups(R, (v) => d3.sum(v, (r) => r.fc), (r) => r.ref).filter(([, f]) => f > 0).length;
+rtF2(tr, RT.sum(R), (c) => { c(''); c('Total · ' + n + ' referencias').colSpan = 2; }); tf.append(tr); });
 // Mes en los títulos.
 ['rt-mes-t', 'rt-mes-t2'].forEach((n) => dash.draw(n, (el) => { const s = RT.sel(); el.textContent = s ? RT.mesL(s.mes) : ''; }));
 </script>
 
 </div>
-<p class="web-foot">Versión web del tablero. Datos actualizados: 30/11/2026 01:07 PM.</p>
+<p class="web-foot">Versión web del tablero. Datos actualizados: 30/11/2026 02:19 PM.</p>
 </body>
 </html>

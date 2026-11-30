@@ -111,17 +111,25 @@ dash.draw('rt-t2', rtT2);
 // Total = toda la selección, igual que las tarjetas.
 dash.draw('rt-t2f', (tf) => { tf.replaceChildren(); const s = RT.sel(); if (!s) return; const tr = document.createElement('tr'); rtF2(tr, RT.sum(s.R), (c) => { c(''); c('Total'); }); tf.append(tr); });
 // Tabla 3 · por SKU con + por cliente y bodega.
-const rtTq = (s) => { const q = RT.norm(s.p.rt_tq); if (!q) return s.R; const num = /^\d+$/.test(q); return s.R.filter((r) => r.ref.toLowerCase().startsWith(q) || (!num && RT.norm(r.desc).includes(q))); };
+// Filtros de la tabla por SKU: buscador (código o nombre) y segmento.
+const rtTq = (s) => { const q = RT.norm(s.p.rt_tq), sg = s.p.rt_ts || ''; const num = /^\d+$/.test(q || '');
+return s.R.filter((r) => (!sg || r.seg === sg) && (!q || r.ref.toLowerCase().startsWith(q) || (!num && RT.norm(r.desc).includes(q)))); };
 document.querySelectorAll('input.rt-qt').forEach((i) => i.addEventListener('input', () => dash.setParams({ rt_tq: i.value.trim() || null })));
+document.querySelectorAll('select.rt-ts').forEach((el) => el.addEventListener('change', () => dash.setParams({ rt_ts: el.value || null })));
+dash.draw('rt-ts', (el) => { const s = RT.sel(); if (!s) return; const segs = [...new Set(s.R.filter((r) => r.fc > 0).map((r) => r.seg).filter(Boolean))].sort((a, b) => NS.nom(a).localeCompare(NS.nom(b), 'es'));
+el.replaceChildren(new Option('Todos los segmentos', ''), ...segs.map((g) => new Option(NS.nom(g), g))); el.value = segs.includes(s.p.rt_ts) ? s.p.rt_ts : ''; });
 const rtT3 = (tb) => { tb.replaceChildren(); const s = RT.sel(); if (!s) return; const O = window.RTopen.ref;
 document.querySelectorAll('input.rt-qt').forEach((i) => { if (document.activeElement !== i) i.value = s.p.rt_tq || ''; });
-d3.rollups(rtTq(s), (v) => v, (r) => r.ref).map(([k, v]) => ({ k, v, desc: v[0].desc, seg: v[0].seg, ...RT.sum(v) })).sort((a, b) => b.fc - a.fc || b.real - a.real).forEach((o) => {
+// Solo referencias con forecast (y en el detalle, solo líneas con forecast).
+d3.rollups(rtTq(s), (v) => v, (r) => r.ref).map(([k, v]) => ({ k, v, desc: v[0].desc, seg: v[0].seg, ...RT.sum(v) })).filter((o) => o.fc > 0).sort((a, b) => b.fc - a.fc || b.real - a.real).forEach((o) => {
 const tr = document.createElement('tr'); tr.className = 'lc-row';
-rtF2(tr, o, (c) => { c('', 'lc-c').append(RT.btn(O, o.k, 'clientes y bodegas de ' + o.k, () => rtT3(tb))); c(o.k, 'lc-ref'); c(o.desc).title = o.desc; c(NS.nom(o.seg)); }); tb.append(tr);
-if (O.has(o.k)) o.v.map((x) => ({ x, ...RT.sum([x]) })).sort((a, b) => b.fc - a.fc || b.real - a.real).forEach((y) => { const ch = document.createElement('tr'); ch.className = 'iv-child';
-rtF2(ch, y, (c) => { c(''); c(RT.lab.cli(y.x) + ' — ' + y.x.bod, 'iv-city').colSpan = 3; }); tb.append(ch); }); }); };
+rtF2(tr, o, (c) => { c('', 'lc-c').append(RT.btn(O, o.k, 'clientes y bodegas de ' + o.k, () => rtT3(tb))); c(o.k, 'lc-ref'); c(o.desc, 'rt-prod'); }); tb.append(tr);
+if (O.has(o.k)) o.v.map((x) => ({ x, ...RT.sum([x]) })).filter((y) => y.fc > 0).sort((a, b) => b.fc - a.fc || b.real - a.real).forEach((y) => { const ch = document.createElement('tr'); ch.className = 'iv-child';
+rtF2(ch, y, (c) => { c(''); c(RT.lab.cli(y.x) + ' — ' + y.x.bod, 'iv-city').colSpan = 2; }); tb.append(ch); }); }); };
 dash.draw('rt-t', rtT3);
 dash.draw('rt-tot', (tf) => { tf.replaceChildren(); const s = RT.sel(); if (!s) return; const tr = document.createElement('tr');
-const R = rtTq(s); rtF2(tr, RT.sum(R), (c) => { c(''); c('Total · ' + new Set(R.map((r) => r.ref)).size + ' referencias').colSpan = 3; }); tf.append(tr); });
+// Total = toda la selección (con los filtros de la tabla), igual que las tarjetas cuando no hay filtro.
+const R = rtTq(s), n = d3.rollups(R, (v) => d3.sum(v, (r) => r.fc), (r) => r.ref).filter(([, f]) => f > 0).length;
+rtF2(tr, RT.sum(R), (c) => { c(''); c('Total · ' + n + ' referencias').colSpan = 2; }); tf.append(tr); });
 // Mes en los títulos.
 ['rt-mes-t', 'rt-mes-t2'].forEach((n) => dash.draw(n, (el) => { const s = RT.sel(); el.textContent = s ? RT.mesL(s.mes) : ''; }));
