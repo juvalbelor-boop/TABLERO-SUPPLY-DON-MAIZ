@@ -576,7 +576,7 @@ padding: var(--cds-pad-xs) .4rem; border-bottom: 2px solid var(--dm-orange); whi
 <div class="mo-gauge">
 <h3 class="mo-gauge-t">Cumplimiento programado</h3>
 <div class="mo-gauge-box" data-draw="g-prog" data-source="produccion"></div>
-<div class="mo-mini"><span>Programado <b data-draw="gb-prog" data-source="produccion">—</b></span><span>Real <b data-draw="gb-real2" data-source="produccion">—</b></span></div>
+<div class="mo-mini"><span>Programado <b data-draw="gb-prog" data-source="produccion">—</b></span><span>Real dentro de lo programado <b data-draw="gb-real2" data-source="produccion">—</b></span></div>
 </div>
 </div>
 </section>
@@ -1310,7 +1310,7 @@ const rows = (s, conDia = true) => P().filter((r) => r.s === s.w && (!s.cat || r
 const tot = (rs) => {
 const pl = rs.filter((r) => r.tipo === 'plan'); const prog = sum(pl, (r) => r.prog);
 return {
-prog, real: sum(rs, (r) => r.real), realPlan: sum(pl, (r) => r.real), nCumplen: pl.filter((r) => r.ont === 1).length, np: sum(rs.filter((r) => r.tipo === 'np'), (r) => r.real), falt: sum(pl, (r) => r.falt),
+prog, rc: prog - sum(pl, (r) => r.falt), real: sum(rs, (r) => r.real), realPlan: sum(pl, (r) => r.real), nCumplen: pl.filter((r) => r.ont === 1).length, np: sum(rs.filter((r) => r.tipo === 'np'), (r) => r.real), falt: sum(pl, (r) => r.falt),
 otif: prog ? sum(pl, (r) => r.otif * r.prog) / prog : null, inf: prog ? sum(pl, (r) => r.inf * r.prog) / prog : null,
 ont: prog ? sum(pl, (r) => r.ont * r.prog) / prog : null,
 otifProm: pl.length ? sum(pl, (r) => r.otif) / pl.length : null, cumplen: pl.length ? pl.filter((r) => r.ont === 1).length / pl.length : null, n: pl.length,
@@ -1326,24 +1326,24 @@ return sum(M().filter((r) => r.s === s.w && (!s.cat || r.cat === s.cat) && (!h |
 const domTarde = (w) => addDays(w, 6);
 const porDia = (s) => { const dt = domTarde(s.w); const out = DIAS.map((dia, i) => {
 const f = i === 0 && dt ? dt : addDays(s.w, i - 1); const t = tot(rows({ ...s, dia: '' }, false).filter((r) => r.f === f));
-const e = est(); const estado = e && f >= e.hoy ? 'Sin reporte aún' : !t.prog && !t.real ? 'Sin producción' : t.real >= t.prog ? 'Cumplió' : 'No cumplió';
-return { dia, f, ...t, cumpl: t.prog ? t.real / t.prog : null, estado };
+const e = est(); const estado = e && f >= e.hoy ? 'Sin reporte aún' : !t.prog && !t.real ? 'Sin producción' : t.rc >= t.prog ? 'Cumplió' : 'No cumplió';
+return { dia, f, ...t, cumpl: t.prog ? t.rc / t.prog : null, estado };
 }); return dt ? [...out.slice(1), out[0]] : out; };
 const agrupa = (rs, key, orden) => {
 const m = new Map(); rs.forEach((r) => { const k = r[key]; if (!m.has(k)) m.set(k, []); m.get(k).push(r); });
-const out = [...m].map(([k, v]) => ({ k, ...tot(v) })).map((o) => ({ ...o, cumpl: o.prog ? o.real / o.prog : null }));
+const out = [...m].map(([k, v]) => ({ k, ...tot(v) })).map((o) => ({ ...o, cumpl: o.prog ? o.rc / o.prog : null }));
 return out.sort((a, b) => (orden ? (orden.indexOf(a.k) + 1 || 99) - (orden.indexOf(b.k) + 1 || 99) : String(a.k).localeCompare(String(b.k), 'es', { numeric: true })));
 };
 const porHorno = (s) => agrupa(rows(s), 'horno');
 const porSeg = (s) => agrupa(rows(s), 'seg', SEGS);
 const topMps = (s) => agrupa(rows(s), 'ref').filter((o) => o.prog > 0)
-.sort((a, b) => a.real / a.prog - b.real / b.prog || b.falt - a.falt).map((o) => ({ ...o, ...info(o.k) }));
+.sort((a, b) => a.rc / a.prog - b.rc / b.prog || b.falt - a.falt).map((o) => ({ ...o, ...info(o.k) }));
 const topOtif = (s) => agrupa(rows(s), 'ref').filter((o) => o.prog > 0)
 .map((o) => ({ ...o, perdidas: o.prog * (1 - o.otif) })).sort((a, b) => a.otif - b.otif || b.perdidas - a.perdidas).map((o) => ({ ...o, ...info(o.k) }));
 const info = (ref) => { const r = P().find((x) => x.ref === ref) || M().find((x) => x.ref === ref) || {}; return { ref, desc: r.desc || '', seg: r.seg || '' }; };
 const tendencia = () => weeks().slice(0, 8).reverse().map((w) => {
 const t = tot(P().filter((r) => r.s === w)); const m = sum(M().filter((r) => r.s === w), (r) => r.mps);
-return { w, mps: m, ...t, cumplMps: m ? t.real / m : null, cumplProg: t.prog ? t.real / t.prog : null, cerrada: cerrada(w) };
+return { w, mps: m, ...t, cumplMps: m ? t.real / m : null, cumplProg: t.prog ? t.rc / t.prog : null, cerrada: cerrada(w) };
 });
 return { DIAS, SEGS, META, ok, est, weeks, sel, cerrada, addDays, domTarde, rows, tot, mpsTot, faltaMps, porDia, porHorno, porSeg, topMps, topOtif, tendencia };
 })();
@@ -1481,17 +1481,17 @@ MOG.gauge(el, m ? t.real / m : null, { tag: MO.cerrada(s.w) ? 'Real ÷ MPS' : 'A
 });
 dash.draw('g-prog', (el) => {
 if (!MO.ok()) { DM.fail(el, dash.data('produccion').status); return; }
-const t = mpsT(); MOG.gauge(el, t.prog ? t.real / t.prog : null, { tag: 'Real ÷ programado', label: 'Cumplimiento programado', limpio: true });
+const t = mpsT(); MOG.gauge(el, t.prog ? t.rc / t.prog : null, { tag: 'Real ÷ programado', label: 'Cumplimiento programado', limpio: true });
 });
 kpi('gb-mps', () => { const s = MO.sel('mps_'); return s.dia ? '—' : DM.f0.format(MO.mpsTot(s)) + U(); });
 kpi('gb-real', () => DM.f0.format(mpsT().real) + U());
 kpi('gb-prog', () => DM.f0.format(mpsT().prog) + U());
-kpi('gb-real2', () => DM.f0.format(mpsT().real) + U());
+kpi('gb-real2', () => DM.f0.format(mpsT().rc) + U());
 kpi('gb-faltamps', () => { const s = MO.sel('mps_'); return s.dia ? '—' : DM.f0.format(MO.faltaMps(s)) + U(); });
 kpi('g-brecha', () => {
 const s = MO.sel('mps_'), m = MO.mpsTot(s), t = mpsT();
 if (s.dia || !m || !t.prog) return '—';
-return Math.abs(Math.round((t.real / m) * 100) - Math.round((t.real / t.prog) * 100)) + ' puntos';
+return Math.abs(Math.round((t.real / m) * 100) - Math.round((t.rc / t.prog) * 100)) + ' puntos';
 });
 const DIA_C = { Domingo: 'Dom', Lunes: 'Lun', Martes: 'Mar', 'Miércoles': 'Mié', Jueves: 'Jue', Viernes: 'Vie', 'Sábado': 'Sáb' };
 const diaItems = (pre, campo) => MO.porDia(MO.sel(pre)).map((d) => ({
@@ -1512,7 +1512,7 @@ const tr = document.createElement('tr'); tr.className = 'lc-row'; tr.dataset.key
 const c = (t, cls) => { const td = document.createElement('td'); if (cls) td.className = cls; td.textContent = t; tr.append(td); return td; };
 c(String(i + 1), 'lc-c lc-ref'); c(o.ref, 'lc-ref'); const d = c(o.desc, 'lc-city'); d.title = o.desc; c(MOG.cap(o.seg));
 c(DM.f0.format(o.prog), 'lc-n'); c(DM.f0.format(o.real), 'lc-n'); c(DM.f0.format(o.falt), 'lc-n');
-const v = o.real / o.prog, td = c(''); const w = document.createElement('div'); w.className = 'lc-days';
+const v = o.rc / o.prog, td = c(''); const w = document.createElement('div'); w.className = 'lc-days';
 const p = document.createElement('span'); p.className = 'lc-pill' + (v >= 0.95 ? ' lc-ok' : v >= 0.85 ? ' lc-warn' : ''); p.textContent = MOG.pct(v);
 const bar = document.createElement('span'); bar.className = 'lc-bar'; const f = document.createElement('i'); f.style.width = Math.max(2, Math.min(100, v / 0.95 * 100)) + '%'; f.style.background = v >= 0.95 ? 'var(--dm-ok)' : v >= 0.85 ? 'var(--dm-orange-2)' : 'var(--cds-chart-status-critical)'; bar.append(f);
 w.append(p, bar); td.append(w);
@@ -1525,7 +1525,7 @@ kpi('ok-prog', () => DM.f0.format(otT().prog));
 kpi('ok-real', () => DM.f0.format(otT().real));
 dash.draw('ok-prog-l', (el) => { el.textContent = 'Programado (' + (MO.sel('ot_').kg ? 'kilos' : 'paquetes') + ')'; });
 kpi('ok-falt', () => DM.f0.format(otT().falt));
-kpi('ok-cump', () => { const t = otT(); return t.prog ? MOG.pct(t.real / t.prog) : '—'; });
+kpi('ok-cump', () => { const t = otT(); return t.prog ? MOG.pct(t.rc / t.prog) : '—'; });
 [['g-otif', 'otif', 'OTIF ponderado'], ['g-inf', 'inf', 'In Full ponderado'], ['g-ont', 'ont', 'On Time ponderado']].forEach(([n, k, lab]) => dash.draw(n, (el) => {
 if (!MO.ok()) { DM.fail(el, dash.data('produccion').status); return; }
 const t = otT(); MOG.gauge(el, t[k], { tag: k === 'otif' ? 'promedio simple ' + MOG.pct(t.otifProm) : '', label: lab, limpio: true });
@@ -1535,7 +1535,7 @@ dash.draw('ot-horno', (el) => { if (!MO.ok()) { DM.fail(el, dash.data('produccio
 dash.draw('ot-horno-cump', (el) => {
 if (!MO.ok()) { DM.fail(el, dash.data('produccion').status); return; }
 const items = MO.porHorno(MO.sel('ot_')).filter((o) => o.prog > 0).map((o) => { const lab = String(o.k).replace(/^(Línea|Laminadora)\s+/i, '').replace(/^\w/, (c) => c.toUpperCase());
-return { k: o.k, label: lab, v: o.real / o.prog, tip: [lab, 'Programado: ' + DM.f0.format(o.prog), 'Real: ' + DM.f0.format(o.real) + (o.np ? ' (incluye ' + DM.f0.format(o.np) + ' sin programar)' : ''), 'Faltante: ' + DM.f0.format(o.falt), 'Cumplimiento: ' + MOG.pct(o.real / o.prog)] }; });
+return { k: o.k, label: lab, v: o.rc / o.prog, tip: [lab, 'Programado: ' + DM.f0.format(o.prog), 'Real: ' + DM.f0.format(o.real) + (o.np ? ' (incluye ' + DM.f0.format(o.np) + ' sin programar)' : ''), 'Faltante: ' + DM.f0.format(o.falt), 'Cumplimiento: ' + MOG.pct(o.real / o.prog)] }; });
 MOG.bars(el, items, { bold: true, h: 260, label: 'Cumplimiento por horno' });
 });
 dash.draw('ot-seg', (el) => {
