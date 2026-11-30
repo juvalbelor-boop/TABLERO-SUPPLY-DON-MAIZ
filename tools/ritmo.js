@@ -101,11 +101,12 @@ dash.draw('rt-t1f', (tf) => { tf.replaceChildren(); const s = RT.sel(); if (!s) 
 rtF1(tr, t, 'Total', RT.como(s.mes, cs)); tf.append(tr); });
 // Tabla 2 · por cliente (en Moderno, la cadena; en los demás, el canal) con + por referencia y bodega.
 const rtOrd = (a, b) => { const pa = RT.pct(a), pb = RT.pct(b); return (pa == null) - (pb == null) || (pa ?? 0) - (pb ?? 0) || b.fc - a.fc; };
+const rtFc = (a, b) => b.fc - a.fc || b.real - a.real;
 const rtT2 = (tb) => { tb.replaceChildren(); const s = RT.sel(); if (!s) return; const O = window.RTopen.cli;
-// Solo clientes con forecast, de menor a mayor cumplimiento. Columnas iguales a la tabla por canal (sin cómo vamos).
-d3.rollups(s.R, (v) => v, (r) => RT.lab.cli(r)).map(([k, v]) => ({ k, v, ...RT.sum(v) })).filter((o) => o.fc > 0).sort(rtOrd).forEach((o) => {
+// Solo clientes (y líneas del detalle) con forecast, de mayor a menor forecast. Columnas iguales a la tabla por canal (sin cómo vamos).
+d3.rollups(s.R, (v) => v, (r) => RT.lab.cli(r)).map(([k, v]) => ({ k, v, ...RT.sum(v) })).filter((o) => o.fc > 0).sort(rtFc).forEach((o) => {
 const tr = document.createElement('tr'); tr.className = 'lc-row'; rtF2(tr, o, (c) => { c('', 'lc-c').append(RT.btn(O, o.k, 'referencias de ' + o.k, () => rtT2(tb))); c(o.k, 'lc-ref'); }); tb.append(tr);
-if (O.has(o.k)) o.v.map((x) => ({ x, ...RT.sum([x]) })).sort(rtOrd).forEach((y) => { const ch = document.createElement('tr'); ch.className = 'iv-child';
+if (O.has(o.k)) o.v.map((x) => ({ x, ...RT.sum([x]) })).filter((y) => y.fc > 0).sort(rtFc).forEach((y) => { const ch = document.createElement('tr'); ch.className = 'iv-child';
 rtF2(ch, y, (c) => { c(''); c(y.x.ref + ' · ' + y.x.desc + ' — ' + y.x.bod, 'iv-city').title = y.x.desc; }); tb.append(ch); }); }); };
 dash.draw('rt-t2', rtT2);
 // Total = toda la selección, igual que las tarjetas.
@@ -132,4 +133,4 @@ dash.draw('rt-tot', (tf) => { tf.replaceChildren(); const s = RT.sel(); if (!s) 
 const R = rtTq(s), n = d3.rollups(R, (v) => d3.sum(v, (r) => r.fc), (r) => r.ref).filter(([, f]) => f > 0).length;
 rtF2(tr, RT.sum(R), (c) => { c(''); c('Total · ' + n + ' referencias').colSpan = 2; }); tf.append(tr); });
 // Mes en los títulos.
-['rt-mes-t', 'rt-mes-t2'].forEach((n) => dash.draw(n, (el) => { const s = RT.sel(); el.textContent = s ? RT.mesL(s.mes) : ''; }));
+['rt-mes-t', 'rt-mes-t2', 'rt-mes-t3'].forEach((n) => dash.draw(n, (el) => { const s = RT.sel(); el.textContent = s ? RT.mesL(s.mes) : ''; }));
