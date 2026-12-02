@@ -346,7 +346,7 @@ padding: var(--cds-pad-xs) .4rem; border-bottom: 2px solid var(--dm-orange); whi
 <h2 class="dm-section" id="familias">Días de inventario por familia y ciudad</h2>
 <div class="dm-legend">
 <span><span class="dm-sw dm-sw-line dm-sw-g"></span>Días de la familia (inventario + tránsito)</span>
-<span><span class="dm-sw dm-sw-line dm-sw-a"></span>Días solo de referencias tipo A</span>
+
 <span>Línea roja punteada: meta de días de la familia (arepas y empanadas 5, salsas 15)</span>
 </div>
 
@@ -1015,12 +1015,10 @@ DM.drawCityAxis(svg, x, y0, ax).selectAll('text').style('font-weight', 700).styl
 svg.append('line').attr('class', 'dm-ref dm-ref-bad').attr('x1', ml).attr('x2', W - mr).attr('y1', y(META)).attr('y2', y(META));
 svg.append('text').attr('class', 'dm-reft').attr('text-anchor', 'start').attr('x', ml + 4).attr('y', y(META) - 4).style('fill', 'var(--dm-crit)').style('font-weight', 700).text('Meta ' + META + ' días');
 const lineA = rows.filter((r) => r.dias_a != null);
-svg.append('path').datum(lineA).attr('fill', 'none').style('stroke', 'var(--dm-orange)').attr('stroke-width', 2).attr('stroke-dasharray', '5 3').attr('stroke-linejoin', 'round').attr('d', d3.line((r) => x(r.ciudad), (r) => yc(r.dias_a)).curve(d3.curveMonotoneX));
-svg.append('g').selectAll('circle').data(lineA).join('circle').attr('cx', (r) => x(r.ciudad)).attr('cy', (r) => yc(r.dias_a)).attr('r', 3).style('fill', 'var(--dm-orange)');
 svg.append('path').datum(rows).attr('fill', 'none').style('stroke', 'var(--dm-green)').attr('stroke-width', 2.5).attr('stroke-linejoin', 'round').attr('stroke-linecap', 'round').attr('d', d3.line((r) => x(r.ciudad), (r) => yc(r.dias)).curve(d3.curveMonotoneX));
 svg.append('g').selectAll('circle').data(rows).join('circle').attr('cx', (r) => x(r.ciudad)).attr('cy', (r) => yc(r.dias)).attr('r', 4).style('fill', (r) => (r.dias < DM.LIM_CRIT ? 'var(--dm-crit)' : 'var(--dm-green)')).style('stroke', 'var(--color-panel)').attr('stroke-width', 1.5);
 svg.append('g').selectAll('text').data(rows).join('text').attr('class', 'dm-val').attr('text-anchor', 'middle').attr('x', (r) => x(r.ciudad))
-.attr('y', (r) => (r.dias_a != null && r.dias_a > r.dias && yc(r.dias) - yc(r.dias_a) < 16 ? yc(r.dias) + 16 : yc(r.dias) - 9)).text((r) => DM.f1.format(r.dias));
+.attr('y', (r) => yc(r.dias) - 9).text((r) => DM.f1.format(r.dias));
 const tip = DM.tipFor(el);
 svg.append('g').selectAll('rect').data(rows).join('rect').attr('x', (r) => x(r.ciudad) - x.step() / 2).attr('width', x.step()).attr('y', 0).attr('height', y0).attr('fill', 'transparent')
 .on('mousemove', (e, r) => DM.showTip(tip, el, x(r.ciudad), yc(r.dias), [DM.NAME[r.ciudad] || r.ciudad, 'Días de la familia: ' + DM.fd(r.dias), 'Días tipo A: ' + (r.dias_a != null ? DM.fd(r.dias_a) : 'sin tipo A')]))
