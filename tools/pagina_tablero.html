@@ -940,14 +940,12 @@ const t = DM.rowsCorte() || [];
 const ciudades = DM.byCiudad(t).filter((r) => r.dias != null);
 if (!ciudades.length) return;
 const FAMS = [['AREPAS', 'Arepas', 'var(--iv-arepas)'], ['SALSAS', 'Salsas', 'var(--iv-salsas)'], ['EMPANADAS', 'Empanadas', 'var(--iv-empanadas)']];
-// Total red por familia (2-dic, aprobado): inventario ÷ forecast diario de la red, igual que el Total red general (Sopó y Planta ya traen la demanda de toda la red en dem).
-const famRed = (rs) => { const c = rs.filter((r) => r.dem > 0); const fc = d3.sum(rs, (r) => r.fcd); return fc > 0 ? { f: d3.sum(c, (r) => r.ex) / fc, tr: d3.sum(c, (r) => r.tr) / fc } : null; };
 const famDias = (rs) => { const c = rs.filter((r) => r.dem > 0); const dem = d3.sum(c, (r) => r.dem); return dem > 0 ? { f: d3.sum(c, (r) => r.ex) / dem, tr: d3.sum(c, (r) => r.tr) / dem } : null; };
 const grupos = ciudades.map((c) => ({ k: c.ciudad, nombre: DM.NAME[c.ciudad] || c.ciudad, total: c.dias,
 fams: FAMS.map(([F, n, col]) => { const v = famDias(t.filter((r) => r.ciudad === c.ciudad && r.fam === F)); return v && { F, n, col, ...v, dias: v.f + v.tr }; }).filter(Boolean) }));
 const k = DM.kpis(t);
 if (k.dias != null) grupos.push({ k: 'TOTAL', nombre: 'Total red', total: k.dias, red: true,
-fams: FAMS.map(([F, n, col]) => { const v = famRed(t.filter((r) => r.fam === F)); return v && { F, n, col, ...v, dias: v.f + v.tr }; }).filter(Boolean) });
+fams: FAMS.map(([F, n, col]) => { const v = famDias(t.filter((r) => r.fam === F)); return v && { F, n, col, ...v, dias: v.f + v.tr }; }).filter(Boolean) });
 const W = el.clientWidth, H = 370;
 const svg = d3.select(el).append('svg').attr('width', '100%').attr('viewBox', `0 0 ${W} ${H}`).attr('role', 'img').attr('aria-label', 'Días de inventario por ciudad y familia');
 const defs = svg.append('defs');
@@ -1025,8 +1023,8 @@ svg.append('g').selectAll('rect').data(rows).join('rect').attr('x', (r) => x(r.c
 .on('mouseleave', () => { tip.hidden = true; });
 });
 
-dash.draw('b-' + fam, (el) => { const t = DM.rowsCorte(); const a = t ? t.filter((r) => r.fam === fam) : []; const v = a.filter((r) => r.dem > 0); const fc = d3.sum(a, (r) => r.fcd);
-el.textContent = fc > 0 ? 'Total ' + DM.f1.format(d3.sum(v, (r) => r.inv) / fc) + ' días' : '—'; });
+dash.draw('b-' + fam, (el) => { const t = DM.rowsCorte(); const v = t && t.filter((r) => r.fam === fam && r.dem > 0); const dem = v ? d3.sum(v, (r) => r.dem) : 0;
+el.textContent = dem > 0 ? 'Total ' + DM.f1.format(d3.sum(v, (r) => r.inv) / dem) + ' días' : '—'; });
 
 window.IVopen = window.IVopen || new Set();
 const drawTop = (tb) => {
@@ -1064,9 +1062,9 @@ tb.append(ch);
 dash.draw('t-' + fam, drawTop);
 });
 const ivTodas = () => { const t = DM.rowsCorte(); if (!t) return []; const ORD = { A: 0, B: 1, C: 2 }, INF = 1e9;
-return d3.rollups(t.filter((r) => r.estado && r.dem > 0), (v) => { const cd = v.filter((r) => r.dem > 0), fcR = d3.sum(v, (r) => r.fcd); // Días red y Dem/día con el forecast de la red (2-dic): Sopó y Planta traen en dem la demanda de toda la red.
+return d3.rollups(t.filter((r) => r.estado && r.dem > 0), (v) => { const cd = v.filter((r) => r.dem > 0), dem = d3.sum(cd, (r) => r.dem);
 return { fam: v[0].fam, ref: v[0].ref, desc: v[0].desc, abc: v[0].abc, n: v.filter((r) => r.estado === 'CRITICO').length, dias: cd.length ? d3.min(cd, (r) => r.dias) : null,
-red: fcR > 0 ? d3.sum(cd, (r) => r.inv) / fcR : null, inv: d3.sum(v, (r) => r.inv), dem: fcR,
+red: dem > 0 ? d3.sum(cd, (r) => r.inv) / dem : null, inv: d3.sum(v, (r) => r.inv), dem: d3.sum(v, (r) => r.dem),
 ciudades: v.slice().sort((a, b) => (a.dem > 0 ? a.dias : INF) - (b.dem > 0 ? b.dias : INF) || b.dem - a.dem) }; }, (r) => r.fam + '|' + r.ref).map(([, o]) => o)
 .sort((a, b) => (ORD[a.abc] ?? 3) - (ORD[b.abc] ?? 3) || (a.dias ?? INF) - (b.dias ?? INF) || b.dem - a.dem); };
 dash.draw('iv-todas-n', (el) => { const v = ivTq(ivTodas()); el.textContent = v.length + ' referencias · ' + v.filter((r) => r.n > 0).length + ' con críticos'; });
@@ -2350,7 +2348,7 @@ svg.append('g').selectAll('rect').data(pts).join('rect').attr('x', (p) => x(p.k)
 .on('mouseleave', () => { tip.hidden = true; });
 });
 
-const ppFam = (rows, fam) => { const a = rows.filter((r) => r.fam === fam), v = a.filter((r) => r.dem > 0); const fc = d3.sum(a, (r) => r.fcd); return fc > 0 ? d3.sum(v, (r) => r.inv) / fc : null; };
+const ppFam = (rows, fam) => { const v = rows.filter((r) => r.fam === fam && r.dem > 0); const dem = d3.sum(v, (r) => r.dem); return dem > 0 ? d3.sum(v, (r) => r.inv) / dem : null; };
 dash.draw('pp-dias-fam', (el) => {
 const t = PP.inv(); if (!t) { DM.fail(el, dash.data('puntos').status); return; }
 el.replaceChildren(); if (!t.corte) return;
