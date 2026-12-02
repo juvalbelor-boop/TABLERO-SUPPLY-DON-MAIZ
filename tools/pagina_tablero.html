@@ -347,7 +347,7 @@ padding: var(--cds-pad-xs) .4rem; border-bottom: 2px solid var(--dm-orange); whi
 <div class="dm-legend">
 <span><span class="dm-sw dm-sw-line dm-sw-g"></span>Días de la familia (inventario + tránsito)</span>
 <span><span class="dm-sw dm-sw-line dm-sw-a"></span>Días solo de referencias tipo A</span>
-<span>Líneas punteadas: límite de crítico y de sobrestock</span>
+<span>Línea roja punteada: meta de días de la familia (arepas y empanadas 5, salsas 15)</span>
 </div>
 
 <div class="iv-fam-grid">
@@ -1001,7 +1001,9 @@ if (!rows.length) return;
 const W = el.clientWidth, H = 250;
 const svg = d3.select(el).append('svg').attr('width', '100%').attr('viewBox', `0 0 ${W} ${H}`).attr('role', 'img').attr('aria-label', 'Días de inventario de ' + fam.toLowerCase() + ' por ciudad');
 const maxV = d3.max(rows, (r) => Math.max(r.dias, r.dias_a || 0));
-const y = d3.scaleLinear([0, Math.max(DM.LIM_SOB + 2, Math.min(maxV, 30) * 1.12)], [1, 0]).nice(); const yc = (v) => y(Math.min(v, y.domain()[1]));
+// Meta de días por familia (2-dic, pedido del usuario): arepas 5, empanadas 5, salsas 15.
+const META = { AREPAS: 5, SALSAS: 15, EMPANADAS: 5 }[fam];
+const y = d3.scaleLinear([0, Math.max(META + 2, Math.min(maxV, 30) * 1.12)], [1, 0]).nice(); const yc = (v) => y(Math.min(v, y.domain()[1]));
 const ml = Math.max(...y.ticks(4).map((v) => DM.textW(svg, DM.f0.format(v), 'dm-axis-t'))) + 8;
 const mr = 10;
 const x = d3.scalePoint(rows.map((r) => r.ciudad), [ml, W - mr]).padding(0.5);
@@ -1010,7 +1012,8 @@ const y0 = H - ax.mb;
 y.range([y0, 16]);
 svg.append('g').attr('transform', `translate(${ml},0)`).call(d3.axisLeft(y).ticks(4).tickSize(-(W - ml - mr)).tickFormat((v) => DM.f0.format(v))).call(DM.cleanAxis).call((g) => g.select('.domain').remove());
 DM.drawCityAxis(svg, x, y0, ax).selectAll('text').style('font-weight', 700).style('fill', 'var(--color-fg)').style('font-size', '12.5px');
-[[DM.LIM_CRIT, 'dm-ref dm-ref-bad'], [DM.LIM_SOB, 'dm-ref']].forEach(([v, cls]) => svg.append('line').attr('class', cls).attr('x1', ml).attr('x2', W - mr).attr('y1', y(v)).attr('y2', y(v)));
+svg.append('line').attr('class', 'dm-ref dm-ref-bad').attr('x1', ml).attr('x2', W - mr).attr('y1', y(META)).attr('y2', y(META));
+svg.append('text').attr('class', 'dm-reft').attr('text-anchor', 'start').attr('x', ml + 4).attr('y', y(META) - 4).style('fill', 'var(--dm-crit)').style('font-weight', 700).text('Meta ' + META + ' días');
 const lineA = rows.filter((r) => r.dias_a != null);
 svg.append('path').datum(lineA).attr('fill', 'none').style('stroke', 'var(--dm-orange)').attr('stroke-width', 2).attr('stroke-dasharray', '5 3').attr('stroke-linejoin', 'round').attr('d', d3.line((r) => x(r.ciudad), (r) => yc(r.dias_a)).curve(d3.curveMonotoneX));
 svg.append('g').selectAll('circle').data(lineA).join('circle').attr('cx', (r) => x(r.ciudad)).attr('cy', (r) => yc(r.dias_a)).attr('r', 3).style('fill', 'var(--dm-orange)');
