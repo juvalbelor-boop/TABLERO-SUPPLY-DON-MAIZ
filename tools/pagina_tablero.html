@@ -2267,7 +2267,7 @@ dash.draw('pp-venta', (el) => {
 const e = PP.one('presupuesto_estado'), vd = dash.data('ventas'), s = PP.sel();
 if (vd.status !== 'ok' || !s) { DM.fail(el, vd.status); return; }
 el.replaceChildren();
-const ppto = e && e.mes === s.k ? +e.presupuesto_mes : null, venta = d3.sum(vd.data.filter((r) => String(r.mes) === s.k), (r) => +r.venta);
+const ppto = !e ? null : e.meses && e.meses[s.k] != null ? +e.meses[s.k] : e.mes === s.k ? +e.presupuesto_mes : null, venta = d3.sum(vd.data.filter((r) => String(r.mes) === s.k), (r) => +r.venta);
 const W = el.clientWidth, H = 250;
 const svg = d3.select(el).append('svg').attr('width', '100%').attr('viewBox', `0 0 ${W} ${H}`).attr('role', 'img').attr('aria-label', 'Presupuesto del mes: venta efectiva, lo que falta y la meta a hoy');
 if (!ppto) {

@@ -1,6 +1,6 @@
 """Tablero Supply Chain Don Maíz · Ritmo de venta (forecast del mes vs cantidad facturada), por canal, cliente, bodega y referencia.
 Uso: python -I extraer_ritmo.py Forecast.xlsx "Nivel de servicio por canal.xlsx" Maestros.xlsx CARPETA_SALIDA
-        [--cuota "Cuota Ventas por día MES.xlsx"] [--pesos pesos.json] [--reparto reparto_AAAAMM.json ...]
+        [--cuota "Cuota Ventas por día MES.xlsx" ...] [--pesos pesos.json] [--reparto reparto_AAAAMM.json ...]
 Genera ritmo.json con filas planas:
   tipo 'v': mes (AAAAMM), canal, cli, bod, ref, desc, seg, fc (forecast, paquetes), real (Suma de Cant_Facturada), kg (real × peso), vf (Suma de ValorFacturadoPedido, $),
             fl = 1 si la línea cliente-bodega-referencia está en el forecast del mes (aunque sea 0); el cumplimiento usa solo el real con fl = 1
@@ -18,7 +18,7 @@ Reglas (27-nov-2026, aprobadas por el usuario):
 Valida por mes: forecast = columna del Excel, real = Cant_Facturada del archivo, cuota del canal = total del archivo. Si no: NO PUBLICAR."""
 import sys, os, json, argparse, datetime as dt, pandas as pd, openpyxl
 ap = argparse.ArgumentParser(); ap.add_argument('fx'); ap.add_argument('nx'); ap.add_argument('mx'); ap.add_argument('out')
-ap.add_argument('--cuota'); ap.add_argument('--pesos'); ap.add_argument('--reparto', nargs='*', default=[]); ap.add_argument('--lineas', nargs='*', default=[])
+ap.add_argument('--cuota', nargs='*', default=[]); ap.add_argument('--pesos'); ap.add_argument('--reparto', nargs='*', default=[]); ap.add_argument('--lineas', nargs='*', default=[])
 A = ap.parse_args()
 M = ['ENERO', 'FEBRERO', 'MARZO', 'ABRIL', 'MAYO', 'JUNIO', 'JULIO', 'AGOSTO', 'SEPTIEMBRE', 'OCTUBRE', 'NOVIEMBRE', 'DICIEMBRE']
 CANAL_FC = {'ALMACENES EXITO S.A.': 'MODERNO', 'CENCOSUD COLOMBIA S.A.': 'MODERNO', 'JERONIMO MARTINS COLOMBIA S.A.S': 'MODERNO',
@@ -81,11 +81,11 @@ desc = {}
 for r, d in zip(f.ref, f.DescReferencia): desc.setdefault(r, ' '.join(str(d).split()))
 for r, d in zip(n.ref, n.desc): desc.setdefault(r, d)
 cuota = []
-if A.cuota:
-    c = pd.read_excel(A.cuota, 'FORMATO TI', header=None, usecols='B:F', skiprows=3); c.columns = ['fecha', 'dia', 'canal', 'pdia', 'cv']
+for cf in A.cuota:  # uno o varios archivos de cuota (un mes cada uno)
+    c = pd.read_excel(cf, 'FORMATO TI', header=None, usecols='B:F', skiprows=3); c.columns = ['fecha', 'dia', 'canal', 'pdia', 'cv']
     c = c[c.fecha.notna() & c.canal.notna()].copy(); c['cv'] = pd.to_numeric(c.cv).fillna(0); c['fecha'] = pd.to_datetime(c.fecha)
-    tot = openpyxl.load_workbook(A.cuota, read_only=True, data_only=True)['FORMATO TI']['F2'].value
-    if tot is None or abs(c.cv.sum() - float(tot)) > 1: err.append(f'Cuota por canal {c.cv.sum():,.0f} ≠ total de FORMATO TI {tot}')
+    tot = openpyxl.load_workbook(cf, read_only=True, data_only=True)['FORMATO TI']['F2'].value
+    if tot is None or abs(c.cv.sum() - float(tot)) > 1: err.append(f'Cuota por canal {c.cv.sum():,.0f} ≠ total de FORMATO TI {tot} ({os.path.basename(cf)})')
     for r in c.itertuples():
         cuota.append(dict(tipo='c', mes=r.fecha.strftime('%Y%m'), canal=str(r.canal).strip().upper(), fecha=r.fecha.strftime('%Y-%m-%d'), cv=round(float(r.cv), 2)))
 # ---------- Armar filas
