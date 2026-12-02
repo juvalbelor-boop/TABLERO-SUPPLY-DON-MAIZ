@@ -2368,9 +2368,10 @@ const host = box.append('div').style('position', 'relative').node();
 const W = Math.max(host.clientWidth, 200), H = 270;
 const svg = d3.select(host).append('svg').attr('width', '100%').attr('viewBox', `0 0 ${W} ${H}`).attr('role', 'img').attr('aria-label', 'Días de inventario de ' + name + ' por ciudad');
 const META = { AREPAS: 5, SALSAS: 15, EMPANADAS: 5 }[g.f]; // meta de días por familia (2-dic)
-const y = d3.scaleLinear([0, Math.max(META + 2, Math.min(vmax, 30) * 1.12)], [H - 66, 16]).nice(); const yc = (v) => y(Math.min(v, y.domain()[1]));
+const gmax = d3.max(g.cities, (c) => c.dias) || 1; // escala propia de cada familia (2-dic)
+const y = d3.scaleLinear([0, Math.max(META * 1.25, Math.min(gmax, 30) * 1.12)], [H - 66, 16]).nice(); const yc = (v) => y(Math.min(v, y.domain()[1]));
 const ml = 26, mr = 4;
-svg.append('g').attr('transform', `translate(${ml},0)`).call(d3.axisLeft(y).ticks(5).tickSize(-(W - ml - mr))).call(DM.cleanAxis).call((gg) => gg.select('.domain').remove());
+svg.append('g').attr('transform', `translate(${ml},0)`).call(d3.axisLeft(y).ticks(5).tickSize(-(W - ml - mr))).call(DM.cleanAxis).call((gg) => gg.select('.domain').remove()).call((gg) => gg.selectAll('.tick').filter((v) => v === META).select('line').remove());
 svg.append('line').attr('x1', ml).attr('x2', W - mr).attr('y1', y(META)).attr('y2', y(META)).style('stroke', 'var(--cds-chart-status-critical)').attr('stroke-dasharray', '4 4');
 svg.append('text').attr('class', 'dm-reft').attr('text-anchor', 'start').attr('x', ml + 4).attr('y', y(META) - 4).style('fill', 'var(--dm-crit)').style('font-weight', 700).text('Meta ' + META + ' días');
 const items = g.cities.map((c) => ({ k: c.ciudad, v: c.dias, lab: DM.NAME[c.ciudad] || c.ciudad }));
