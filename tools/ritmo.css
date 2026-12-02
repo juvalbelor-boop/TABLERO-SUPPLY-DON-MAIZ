@@ -70,3 +70,8 @@
 #ns-anio .ns-hm-mid { background: #FCEBC4; color: #8A5600; }
 #ns-anio .ns-hm-bad { background: #F8D5D5; color: #A32020; }
 #ns-anio .ns-hm-na { background: var(--cds-chart-grid, #EEE); color: var(--color-fg-muted); font-weight: 500; }
+
+/* Segundo nivel del detalle (ciudades): más sangría y fondo más claro. */
+#ritmo .iv-gchild td { background: #F7F8FD; }
+#ritmo .iv-gchild td.iv-city { padding-left: 3.2rem; font-weight: 500; }
+#ritmo .iv-child .iv-exp { transform: scale(.85); }

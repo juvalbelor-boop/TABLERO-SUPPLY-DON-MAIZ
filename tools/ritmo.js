@@ -69,7 +69,10 @@ const btn = (set, key, txt, redraw) => { const open = set.has(key), b = document
 b.setAttribute('aria-expanded', String(open)); b.setAttribute('aria-label', (open ? 'Ocultar ' : 'Ver ') + txt); b.onclick = () => { if (open) set.delete(key); else set.add(key); redraw(); }; return b; };
 return { all, V, meses, sel, sum, pct, mape, mp, u, sg, pt, col, mesL, como, grp, bars, celdas, btn, lab, KS, norm, mill };
 })();
-if (!window.RTopen || !window.RTopen.cli || !window.RTopen.ref) window.RTopen = { cli: new Set(), ref: new Set() };
+if (!window.RTopen || !window.RTopen.cli || !window.RTopen.ref || !window.RTopen.cliRef || !window.RTopen.refCan) window.RTopen = { cli: new Set(), ref: new Set(), cliRef: new Set(), refCan: new Set() };
+// Detalle en dos niveles: agrupa filas por clave, solo grupos con forecast, de mayor a menor forecast.
+const rtGrp = (v, f) => d3.rollups(v, (w) => w, f).map(([k, w]) => ({ k, v: w, ...RT.sum(w) })).filter((o) => o.fc > 0).sort((a, b) => b.fc - a.fc || b.real - a.real);
+const rtTr = (cls) => { const t = document.createElement('tr'); t.className = cls; return t; };
 // Filtros con buscador: <input type="search" list=…> en la página; aquí se dibujan las opciones (datalist) y se escucha el cambio.
 dash.draw('rt-sel-mes', (el) => { const s = RT.sel(); if (!s) { el.replaceChildren(); return; } el.replaceChildren(...RT.meses().map((k) => new Option(RT.mesL(k), k))); el.value = s.mes; el.onchange = () => dash.setParams({ rt_mes: el.value }); });
 RT.KS.forEach((k) => dash.draw('rt-l-' + k, (dl) => { const s = RT.sel(k); if (!s) { dl.replaceChildren(); return; }
@@ -105,9 +108,11 @@ const rtFc = (a, b) => b.fc - a.fc || b.real - a.real;
 const rtT2 = (tb) => { tb.replaceChildren(); const s = RT.sel(); if (!s) return; const O = window.RTopen.cli;
 // Solo clientes (y líneas del detalle) con forecast, de mayor a menor forecast. Columnas iguales a la tabla por canal (sin cómo vamos).
 d3.rollups(s.R, (v) => v, (r) => RT.lab.cli(r)).map(([k, v]) => ({ k, v, ...RT.sum(v) })).filter((o) => o.fc > 0).sort(rtFc).forEach((o) => {
-const tr = document.createElement('tr'); tr.className = 'lc-row'; rtF2(tr, o, (c) => { c('', 'lc-c').append(RT.btn(O, o.k, 'referencias de ' + o.k, () => rtT2(tb))); c(o.k, 'lc-ref'); }); tb.append(tr);
-if (O.has(o.k)) o.v.map((x) => ({ x, ...RT.sum([x]) })).filter((y) => y.fc > 0).sort(rtFc).forEach((y) => { const ch = document.createElement('tr'); ch.className = 'iv-child';
-rtF2(ch, y, (c) => { c(''); c(y.x.ref + ' · ' + y.x.desc + ' — ' + y.x.bod, 'iv-city').title = y.x.desc; }); tb.append(ch); }); }); };
+const tr = document.createElement('tr'); tr.className = 'lc-row'; rtF2(tr, o, (c) => { c('', 'lc-c').append(RT.btn(O, o.k, 'SKU de ' + o.k, () => rtT2(tb))); c(o.k, 'lc-ref'); }); tb.append(tr);
+// Cliente → SKU (+) → ciudad/bodega.
+if (O.has(o.k)) rtGrp(o.v, (r) => r.ref).forEach((y) => { const ch = rtTr('iv-child'), kk = o.k + '|' + y.k, d = y.v[0].desc, O2 = window.RTopen.cliRef;
+rtF2(ch, y, (c) => { c('', 'lc-c').append(RT.btn(O2, kk, 'ciudades de ' + y.k, () => rtT2(tb))); c(y.k + ' · ' + d, 'iv-city').title = d; }); tb.append(ch);
+if (O2.has(kk)) rtGrp(y.v, (r) => r.bod).forEach((z) => { const g = rtTr('iv-child iv-gchild'); rtF2(g, z, (c) => { c(''); c(z.k, 'iv-city'); }); tb.append(g); }); }); }); };
 dash.draw('rt-t2', rtT2);
 // Total = toda la selección, igual que las tarjetas.
 dash.draw('rt-t2f', (tf) => { tf.replaceChildren(); const s = RT.sel(); if (!s) return; const tr = document.createElement('tr'); rtF2(tr, RT.sum(s.R), (c) => { c(''); c('Total'); }); tf.append(tr); });
@@ -124,9 +129,11 @@ document.querySelectorAll('input.rt-qt').forEach((i) => { if (document.activeEle
 // Solo referencias con forecast (y en el detalle, solo líneas con forecast).
 d3.rollups(rtTq(s), (v) => v, (r) => r.ref).map(([k, v]) => ({ k, v, desc: v[0].desc, seg: v[0].seg, ...RT.sum(v) })).filter((o) => o.fc > 0).sort((a, b) => b.fc - a.fc || b.real - a.real).forEach((o) => {
 const tr = document.createElement('tr'); tr.className = 'lc-row';
-rtF2(tr, o, (c) => { c('', 'lc-c').append(RT.btn(O, o.k, 'clientes y bodegas de ' + o.k, () => rtT3(tb))); c(o.k, 'lc-ref'); c(o.desc, 'rt-prod'); }); tb.append(tr);
-if (O.has(o.k)) o.v.map((x) => ({ x, ...RT.sum([x]) })).filter((y) => y.fc > 0).sort((a, b) => b.fc - a.fc || b.real - a.real).forEach((y) => { const ch = document.createElement('tr'); ch.className = 'iv-child';
-rtF2(ch, y, (c) => { c(''); c(RT.lab.cli(y.x) + ' — ' + y.x.bod, 'iv-city').colSpan = 2; }); tb.append(ch); }); }); };
+rtF2(tr, o, (c) => { c('', 'lc-c').append(RT.btn(O, o.k, 'canales de ' + o.k, () => rtT3(tb))); c(o.k, 'lc-ref'); c(o.desc, 'rt-prod'); }); tb.append(tr);
+// SKU → canal (+) → ciudad/bodega.
+if (O.has(o.k)) rtGrp(o.v, (r) => r.canal).forEach((y) => { const ch = rtTr('iv-child'), kk = o.k + '|' + y.k, O2 = window.RTopen.refCan;
+rtF2(ch, y, (c) => { c('', 'lc-c').append(RT.btn(O2, kk, 'ciudades de ' + NS.nom(y.k), () => rtT3(tb))); c(NS.nom(y.k), 'iv-city').colSpan = 2; }); tb.append(ch);
+if (O2.has(kk)) rtGrp(y.v, (r) => r.bod).forEach((z) => { const g = rtTr('iv-child iv-gchild'); rtF2(g, z, (c) => { c(''); c(z.k, 'iv-city').colSpan = 2; }); tb.append(g); }); }); }); };
 dash.draw('rt-t', rtT3);
 dash.draw('rt-tot', (tf) => { tf.replaceChildren(); const s = RT.sel(); if (!s) return; const tr = document.createElement('tr');
 // Total = toda la selección (con los filtros de la tabla), igual que las tarjetas cuando no hay filtro.
