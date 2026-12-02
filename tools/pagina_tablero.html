@@ -455,8 +455,8 @@ padding: var(--cds-pad-xs) .4rem; border-bottom: 2px solid var(--dm-orange); whi
 <section class="dm-main" id="supply" role="tabpanel" hidden>
 <div class="dm-strip mo-bar">
 <div class="dm-filters">
-<label class="dm-field"><span class="dm-flabel">Año</span><select class="dash-select pp-select" data-draw="pp-sel-anio" data-source="ventas" aria-label="Año"></select></label>
-<label class="dm-field"><span class="dm-flabel">Mes</span><select class="dash-select pp-select" data-draw="pp-sel-mes" data-source="ventas" aria-label="Mes"></select></label>
+<label class="dm-field"><span class="dm-flabel">Año</span><select class="dash-select pp-select" data-draw="pp-sel-anio" data-source="ventas presupuesto_estado" aria-label="Año"></select></label>
+<label class="dm-field"><span class="dm-flabel">Mes</span><select class="dash-select pp-select" data-draw="pp-sel-mes" data-source="ventas presupuesto_estado" aria-label="Mes"></select></label>
 </div>
 <p class="dm-note">El mes elegido cambia todo el tablero: presupuesto y venta, nivel de servicio, días de inventario (último corte de ese mes) y lo resalta en los gráficos por mes.</p>
 </div>
@@ -2236,7 +2236,8 @@ const hoy = () => { const d = new Date(Date.now() - 5 * 3600e3); return d.toISOS
 const mill = (v) => '$' + DM.f1.format(v / 1e6) + ' mill.';
 const MC = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
 const MESL = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
-const meses = () => { const d = dash.data('ventas'); return d.status === 'ok' ? [...new Set(d.data.map((r) => String(r.mes)))].sort() : []; };
+// Meses del selector: los de la venta efectiva y los que ya tienen presupuesto cargado (2-dic: así aparece el mes en curso desde el día 1).
+const meses = () => { const d = dash.data('ventas'), e = one('presupuesto_estado'); const m = new Set(d.status === 'ok' ? d.data.map((r) => String(r.mes)) : []); Object.keys((e && e.meses) || {}).forEach((k) => m.add(k)); return [...m].sort(); };
 const sel = () => { const ms = meses(), p = dash.params(); const k = p.pp_mes && ms.includes(String(p.pp_mes)) ? String(p.pp_mes) : ms[ms.length - 1]; return k ? { k, anio: k.slice(0, 4), mes: +k.slice(4) } : null; };
 const mTxt = (k) => MESL[+k.slice(4) - 1] + ' ' + k.slice(0, 4);
 const inv = () => {
