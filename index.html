@@ -2215,28 +2215,18 @@ if (!NS.ok()) { DM.fail(el, dash.data('ns').status); return; }
 el.replaceChildren();
 const s = NS.sel(), R = NS.D().filter(NS.porCanal(s)), all = NS.anios(), ys = s.anios.length ? [...s.anios].sort() : all;
 const series = ys.map((yy) => ({ yy, pts: d3.range(1, 13).map((m) => ({ m, k: yy + String(m).padStart(2, '0'), v: NS.ns(R.filter((r) => r.anio === yy && r.mes === m)) })) }));
-nsLeg(el, [...series.map((sr) => [nsYearName(sr.yy, R), NS.YCOL(sr.yy, ys), true]), ['Meta 95 %', 'var(--cds-chart-status-critical)', true, true]]);
-const W = el.clientWidth, H = 300;
-const svg = d3.select(el).append('svg').attr('width', '100%').attr('viewBox', `0 0 ${W} ${H}`).attr('role', 'img').attr('aria-label', 'Nivel de servicio por año');
-// Eje de 50 % a 120 % (2-dic, pedido del usuario) para que se separen las líneas; baja de 50 % solo si algún mes está por debajo.
-const vmin = d3.min(series.flatMap((sr) => sr.pts.map((p) => p.v)).filter((v) => v != null)); const y = d3.scaleLinear([Math.min(0.5, Math.floor((vmin ?? 0.5) * 10) / 10), 1.2], [H - 34, 22]);
-const ml = 46, x = d3.scalePoint(d3.range(1, 13), [ml + 10, W - 14]);
-svg.append('g').attr('transform', `translate(${ml},0)`).call(d3.axisLeft(y).ticks(5).tickSize(-(W - ml - 8)).tickFormat((v) => DM.f0.format(v * 100) + ' %')).call(DM.cleanAxis).call((g) => g.select('.domain').remove());
-svg.append('g').attr('transform', `translate(0,${H - 34})`).call(d3.axisBottom(x).tickSize(0).tickPadding(8).tickFormat((m) => NS.MC[m - 1])).call(DM.cleanAxis);
-nsMeta(svg, y, ml, W - 8);
-const line = d3.line().defined((p) => p.v != null).x((p) => x(p.m)).y((p) => y(p.v));
-series.forEach((sr, i) => {
-const c = NS.YCOL(sr.yy, ys), last = i === series.length - 1;
-svg.append('path').datum(sr.pts).attr('fill', 'none').style('stroke', c).attr('stroke-width', last ? 3 : 2).attr('d', line);
-svg.append('g').selectAll('circle').data(sr.pts.filter((p) => p.v != null)).join('circle').attr('cx', (p) => x(p.m)).attr('cy', (p) => y(p.v)).attr('r', last ? 3.5 : 2.5).style('fill', c);
-const otros = (p) => series.filter((o) => o !== sr).map((o) => o.pts[p.m - 1].v).filter((v) => v != null);
-const arriba = (p) => otros(p).every((v) => v <= p.v);
-if (last && x.step() > 30) svg.append('g').selectAll('text').data(sr.pts.filter((p) => p.v != null)).join('text').attr('class', 'dm-val dm-halo').attr('text-anchor', (p, i) => (i === 0 ? 'start' : 'middle')).attr('x', (p, i) => x(p.m) - (i === 0 ? 4 : 0)).attr('y', (p) => (arriba(p) ? y(p.v) - 9 : y(p.v) + 17)).text((p) => DM.f1.format(p.v * 100) + ' %' + (NS.parcial(p.k) ? '*' : ''));
-});
-const tip = DM.tipFor(el);
-svg.append('g').selectAll('rect').data(d3.range(1, 13)).join('rect').attr('x', (m) => x(m) - x.step() / 2).attr('width', x.step()).attr('y', 0).attr('height', H - 34).attr('fill', 'transparent')
-.on('mousemove', (e, m) => DM.showTip(tip, el, x(m), 30, [NS.MES[m - 1], ...series.map((sr) => { const p = sr.pts[m - 1]; return sr.yy + ': ' + NS.pct(p.v) + (p.v != null && NS.parcial(p.k) ? ' (parcial)' : ''); })]))
-.on('mouseleave', () => { tip.hidden = true; });
+// Mapa de calor año × mes (2-dic, pedido del usuario; reemplaza las líneas): verde ≥ 95 % (meta), amarillo 90–95 %, rojo < 90 %.
+const cls = (v0) => { if (v0 == null) return 'ns-hm-na'; const v = Math.round(v0 * 1000) / 1000; return v >= 0.95 ? 'ns-hm-ok' : v >= 0.9 ? 'ns-hm-mid' : 'ns-hm-bad'; }; // color según el valor mostrado (1 decimal)
+const leg = document.createElement('div'); leg.className = 'ns-hm-leg';
+[['ns-hm-ok', '≥ 95 % (meta)'], ['ns-hm-mid', '90 % – 95 %'], ['ns-hm-bad', '< 90 %']].forEach(([c, t]) => { const sp = document.createElement('span'), sw = document.createElement('i'); sw.className = 'ns-hm-sw ' + c; sp.append(sw, t); leg.append(sp); });
+const box = document.createElement('div'); box.className = 'ns-hm-box'; const tb = document.createElement('table'); tb.className = 'ns-hm';
+const hr = document.createElement('tr'); ['Año', ...NS.MC, 'Año total'].forEach((t, j) => { const th = document.createElement('th'); th.textContent = t; if (j === 13) th.className = 'ns-hm-tot'; hr.append(th); });
+const th0 = document.createElement('thead'); th0.append(hr); const bd = document.createElement('tbody');
+series.slice().reverse().forEach((sr) => { const tr = document.createElement('tr'); const t0 = document.createElement('th'); t0.textContent = sr.yy; tr.append(t0);
+sr.pts.forEach((p) => { const td = document.createElement('td'); td.className = cls(p.v); const par = p.v != null && NS.parcial(p.k);
+td.textContent = p.v == null ? '—' : DM.f1.format(p.v * 100) + ' %' + (par ? '*' : ''); td.title = NS.MES[p.m - 1] + ' ' + sr.yy + ': ' + NS.pct(p.v) + (par ? ' (mes parcial)' : ''); tr.append(td); });
+const va = NS.ns(R.filter((r) => r.anio === sr.yy)), tt = document.createElement('td'); tt.className = 'ns-hm-tot ' + cls(va); tt.textContent = va == null ? '—' : DM.f1.format(va * 100) + ' %'; tt.title = nsYearName(sr.yy, R); tr.append(tt); bd.append(tr); });
+tb.append(th0, bd); box.append(tb); el.append(leg, box);
 });
 
 const NS_STOP = new Set(['Y', 'DE', 'DEL', 'LA', 'LAS', 'LOS', 'EL', 'S', 'A', 'SA', 'SAS', 'LTDA', 'BIC', 'CIA', 'E', 'EN']);
@@ -2841,6 +2831,22 @@ w.append(p, bar, t); cell.append(w); td(AL.mill(r.costo), 'lc-n'); tb.append(tr)
 #rt-t2 .lc-table th, #rt-t2 .lc-row td, #rt-t2 tfoot td { white-space: nowrap; padding: 8px 14px; }
 #rt-t2 .lc-table th.lc-n, #rt-t2 td.lc-n { width: 9rem; }
 #rt-t2 .iv-child td { padding: 6px 14px; }
+
+#ns-anio .ns-hm-leg { display: flex; flex-wrap: wrap; gap: 16px; font-size: 13px; color: var(--color-fg-muted); margin: 0 0 10px; }
+#ns-anio .ns-hm-leg span { display: inline-flex; align-items: center; gap: 6px; }
+#ns-anio .ns-hm-sw { display: inline-block; width: 14px; height: 14px; border-radius: 3px; }
+#ns-anio .ns-hm-box { overflow-x: auto; }
+#ns-anio .ns-hm { width: 100%; border-collapse: separate; border-spacing: 4px; font-variant-numeric: tabular-nums; }
+#ns-anio .dm-chart { min-height: 0; height: auto; }
+#ns-anio .ns-hm th { font-size: 13px; font-weight: 700; color: var(--color-fg); padding: 4px 6px; text-align: center; white-space: nowrap; }
+#ns-anio .ns-hm thead th { text-transform: capitalize; } #ns-anio .ns-hm thead th.ns-hm-tot { text-transform: none; }
+#ns-anio .ns-hm tbody th { text-align: left; font-size: 15px; }
+#ns-anio .ns-hm td { text-align: center; font-size: 14px; font-weight: 700; padding: 12px 4px; border-radius: 6px; white-space: nowrap; }
+#ns-anio .ns-hm td.ns-hm-tot, #ns-anio .ns-hm th.ns-hm-tot { border-left: 3px solid var(--color-panel, #fff); font-weight: 800; }
+#ns-anio .ns-hm-ok { background: #D6F0DD; color: #0E6B2A; }
+#ns-anio .ns-hm-mid { background: #FCEBC4; color: #8A5600; }
+#ns-anio .ns-hm-bad { background: #F8D5D5; color: #A32020; }
+#ns-anio .ns-hm-na { background: var(--cds-chart-grid, #EEE); color: var(--color-fg-muted); font-weight: 500; }
 </style>
 <script>
 // Tablero Supply Chain Don Maíz · subpestaña Ritmo de venta (Nivel de servicio). Forecast del mes vs cantidad facturada (dataset ritmo).
@@ -2982,6 +2988,6 @@ rtF2(tr, RT.sum(R), (c) => { c(''); c('Total · ' + n + ' referencias').colSpan 
 </script>
 
 </div>
-<p class="web-foot">Versión web del tablero. Datos actualizados: 02/12/2026 02:17 PM.</p>
+<p class="web-foot">Versión web del tablero. Datos actualizados: 02/12/2026 02:23 PM.</p>
 </body>
 </html>

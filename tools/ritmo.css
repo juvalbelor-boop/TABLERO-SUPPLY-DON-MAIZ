@@ -49,3 +49,19 @@
 #rt-t2 .lc-table th, #rt-t2 .lc-row td, #rt-t2 tfoot td { white-space: nowrap; padding: 8px 14px; }
 #rt-t2 .lc-table th.lc-n, #rt-t2 td.lc-n { width: 9rem; }
 #rt-t2 .iv-child td { padding: 6px 14px; }
+
+#ns-anio .ns-hm-leg { display: flex; flex-wrap: wrap; gap: 16px; font-size: 13px; color: var(--color-fg-muted); margin: 0 0 10px; }
+#ns-anio .ns-hm-leg span { display: inline-flex; align-items: center; gap: 6px; }
+#ns-anio .ns-hm-sw { display: inline-block; width: 14px; height: 14px; border-radius: 3px; }
+#ns-anio .ns-hm-box { overflow-x: auto; }
+#ns-anio .ns-hm { width: 100%; border-collapse: separate; border-spacing: 4px; font-variant-numeric: tabular-nums; }
+#ns-anio .dm-chart { min-height: 0; height: auto; }
+#ns-anio .ns-hm th { font-size: 13px; font-weight: 700; color: var(--color-fg); padding: 4px 6px; text-align: center; white-space: nowrap; }
+#ns-anio .ns-hm thead th { text-transform: capitalize; } #ns-anio .ns-hm thead th.ns-hm-tot { text-transform: none; }
+#ns-anio .ns-hm tbody th { text-align: left; font-size: 15px; }
+#ns-anio .ns-hm td { text-align: center; font-size: 14px; font-weight: 700; padding: 12px 4px; border-radius: 6px; white-space: nowrap; }
+#ns-anio .ns-hm td.ns-hm-tot, #ns-anio .ns-hm th.ns-hm-tot { border-left: 3px solid var(--color-panel, #fff); font-weight: 800; }
+#ns-anio .ns-hm-ok { background: #D6F0DD; color: #0E6B2A; }
+#ns-anio .ns-hm-mid { background: #FCEBC4; color: #8A5600; }
+#ns-anio .ns-hm-bad { background: #F8D5D5; color: #A32020; }
+#ns-anio .ns-hm-na { background: var(--cds-chart-grid, #EEE); color: var(--color-fg-muted); font-weight: 500; }
