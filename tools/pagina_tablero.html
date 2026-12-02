@@ -1026,7 +1026,7 @@ svg.append('g').selectAll('rect').data(rows).join('rect').attr('x', (r) => x(r.c
 });
 
 dash.draw('b-' + fam, (el) => { const t = DM.rowsCorte(); const a = t ? t.filter((r) => r.fam === fam) : []; const v = a.filter((r) => r.dem > 0); const fc = d3.sum(a, (r) => r.fcd);
-el.textContent = fc > 0 ? 'Total ' + DM.fd(d3.sum(v, (r) => r.inv) / fc) + ' días' : '—'; });
+el.textContent = fc > 0 ? 'Total ' + DM.f1.format(d3.sum(v, (r) => r.inv) / fc) + ' días' : '—'; });
 
 window.IVopen = window.IVopen || new Set();
 const drawTop = (tb) => {
@@ -2363,7 +2363,7 @@ const name = g.f.charAt(0) + g.f.slice(1).toLowerCase();
 const box = grid.append('div').attr('class', 'pp-fam-box');
 const head = box.append('div').attr('class', 'pp-fam-head');
 head.append('span').attr('class', 'pp-fam-name').text(name);
-if (g.tot != null) head.append('span').attr('class', 'pp-fam-badge').text('Total ' + DM.f0.format(g.tot) + ' días');
+if (g.tot != null) head.append('span').attr('class', 'pp-fam-badge').text('Total ' + DM.f1.format(g.tot) + ' días');
 const host = box.append('div').style('position', 'relative').node();
 const W = Math.max(host.clientWidth, 200), H = 270;
 const svg = d3.select(host).append('svg').attr('width', '100%').attr('viewBox', `0 0 ${W} ${H}`).attr('role', 'img').attr('aria-label', 'Días de inventario de ' + name + ' por ciudad');
@@ -2378,7 +2378,7 @@ const items = g.cities.map((c) => ({ k: c.ciudad, v: c.dias, lab: DM.NAME[c.ciud
 const x1 = d3.scaleBand(items.map((i) => i.k), [ml + 4, W - mr]).padding(0.18);
 const gg = svg.append('g');
 gg.selectAll('rect').data(items.filter((i) => i.v != null)).join('rect').attr('x', (i) => x1(i.k)).attr('width', x1.bandwidth()).attr('y', (i) => yc(i.v)).attr('height', (i) => y(0) - yc(i.v)).attr('rx', 2).style('fill', '#3B45C4');
-gg.selectAll('text.v').data(items.filter((i) => i.v != null)).join('text').attr('class', 'dm-val dm-halo' + (x1.bandwidth() < 16 ? ' dm-small' : '')).attr('text-anchor', 'middle').attr('x', (i) => x1(i.k) + x1.bandwidth() / 2).attr('y', (i) => yc(i.v) - 5).text((i) => DM.f0.format(i.v));
+gg.selectAll('text.v').data(items.filter((i) => i.v != null)).join('text').attr('class', 'dm-val dm-halo' + (x1.bandwidth() < 16 ? ' dm-small' : '')).attr('text-anchor', 'middle').attr('x', (i) => x1(i.k) + x1.bandwidth() / 2).attr('y', (i) => yc(i.v) - 5).text((i) => DM.f1.format(i.v));
 gg.selectAll('text.c').data(items).join('text').attr('class', 'dm-axis-t').attr('text-anchor', 'end').style('font-weight', 700).style('fill', 'var(--color-fg)')
 .attr('transform', (i) => `translate(${x1(i.k) + x1.bandwidth() / 2 + 3},${H - 60}) rotate(-40)`).text((i) => i.lab);
 const tip = DM.tipFor(host);
