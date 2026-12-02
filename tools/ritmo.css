@@ -58,7 +58,12 @@
 #ns-anio .dm-chart { min-height: 0; height: auto; }
 #ns-anio .ns-hm th { font-size: 13px; font-weight: 700; color: var(--color-fg); padding: 4px 6px; text-align: center; white-space: nowrap; }
 #ns-anio .ns-hm thead th { text-transform: capitalize; } #ns-anio .ns-hm thead th.ns-hm-tot { text-transform: none; }
-#ns-anio .ns-hm tbody th { text-align: left; font-size: 15px; }
+#ns-anio .ns-hm tbody th { text-align: left; font-size: 15px; padding: 0 10px 0 0; width: 1%; }
+#ns-anio .ns-hm-y { display: inline-flex; align-items: center; gap: 8px; font-size: 16px; font-weight: 800; color: var(--color-fg); }
+#ns-anio .ns-hm-y::before { content: ''; width: 5px; height: 30px; border-radius: 3px; background: var(--yc); }
+#ns-anio .ns-hm tr.ns-hm-sep td { padding: 0; height: 0; border-radius: 0; background: none; border-top: 1.5px solid var(--cds-chart-grid, #E5E5EA); }
+#ns-anio .ns-hm tr.ns-hm-act td { padding: 15px 4px; font-size: 15px; box-shadow: inset 0 0 0 1.5px rgba(0, 0, 0, .06); }
+#ns-anio .ns-hm tr.ns-hm-act .ns-hm-y { font-size: 18px; color: var(--dm-green-dk, #0A0E8C); }
 #ns-anio .ns-hm td { text-align: center; font-size: 14px; font-weight: 700; padding: 12px 4px; border-radius: 6px; white-space: nowrap; }
 #ns-anio .ns-hm td.ns-hm-tot, #ns-anio .ns-hm th.ns-hm-tot { border-left: 3px solid var(--color-panel, #fff); font-weight: 800; }
 #ns-anio .ns-hm-ok { background: #D6F0DD; color: #0E6B2A; }

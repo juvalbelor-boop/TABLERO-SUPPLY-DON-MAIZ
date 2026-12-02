@@ -2222,7 +2222,8 @@ const leg = document.createElement('div'); leg.className = 'ns-hm-leg';
 const box = document.createElement('div'); box.className = 'ns-hm-box'; const tb = document.createElement('table'); tb.className = 'ns-hm';
 const hr = document.createElement('tr'); ['Año', ...NS.MC, 'Año total'].forEach((t, j) => { const th = document.createElement('th'); th.textContent = t; if (j === 13) th.className = 'ns-hm-tot'; hr.append(th); });
 const th0 = document.createElement('thead'); th0.append(hr); const bd = document.createElement('tbody');
-series.slice().reverse().forEach((sr) => { const tr = document.createElement('tr'); const t0 = document.createElement('th'); t0.textContent = sr.yy; tr.append(t0);
+series.slice().reverse().forEach((sr, i) => { if (i) { const sp = document.createElement('tr'), sd = document.createElement('td'); sp.className = 'ns-hm-sep'; sd.colSpan = 14; sp.append(sd); bd.append(sp); }
+const tr = document.createElement('tr'); if (!i) tr.className = 'ns-hm-act'; const t0 = document.createElement('th'), yb = document.createElement('span'); yb.className = 'ns-hm-y'; yb.style.setProperty('--yc', NS.YCOL(sr.yy, ys)); yb.textContent = sr.yy; t0.append(yb); tr.append(t0);
 sr.pts.forEach((p) => { const td = document.createElement('td'); td.className = cls(p.v); const par = p.v != null && NS.parcial(p.k);
 td.textContent = p.v == null ? '—' : DM.f1.format(p.v * 100) + ' %' + (par ? '*' : ''); td.title = NS.MES[p.m - 1] + ' ' + sr.yy + ': ' + NS.pct(p.v) + (par ? ' (mes parcial)' : ''); tr.append(td); });
 const va = NS.ns(R.filter((r) => r.anio === sr.yy)), tt = document.createElement('td'); tt.className = 'ns-hm-tot ' + cls(va); tt.textContent = va == null ? '—' : DM.f1.format(va * 100) + ' %'; tt.title = nsYearName(sr.yy, R); tr.append(tt); bd.append(tr); });
@@ -2840,7 +2841,12 @@ w.append(p, bar, t); cell.append(w); td(AL.mill(r.costo), 'lc-n'); tb.append(tr)
 #ns-anio .dm-chart { min-height: 0; height: auto; }
 #ns-anio .ns-hm th { font-size: 13px; font-weight: 700; color: var(--color-fg); padding: 4px 6px; text-align: center; white-space: nowrap; }
 #ns-anio .ns-hm thead th { text-transform: capitalize; } #ns-anio .ns-hm thead th.ns-hm-tot { text-transform: none; }
-#ns-anio .ns-hm tbody th { text-align: left; font-size: 15px; }
+#ns-anio .ns-hm tbody th { text-align: left; font-size: 15px; padding: 0 10px 0 0; width: 1%; }
+#ns-anio .ns-hm-y { display: inline-flex; align-items: center; gap: 8px; font-size: 16px; font-weight: 800; color: var(--color-fg); }
+#ns-anio .ns-hm-y::before { content: ''; width: 5px; height: 30px; border-radius: 3px; background: var(--yc); }
+#ns-anio .ns-hm tr.ns-hm-sep td { padding: 0; height: 0; border-radius: 0; background: none; border-top: 1.5px solid var(--cds-chart-grid, #E5E5EA); }
+#ns-anio .ns-hm tr.ns-hm-act td { padding: 15px 4px; font-size: 15px; box-shadow: inset 0 0 0 1.5px rgba(0, 0, 0, .06); }
+#ns-anio .ns-hm tr.ns-hm-act .ns-hm-y { font-size: 18px; color: var(--dm-green-dk, #0A0E8C); }
 #ns-anio .ns-hm td { text-align: center; font-size: 14px; font-weight: 700; padding: 12px 4px; border-radius: 6px; white-space: nowrap; }
 #ns-anio .ns-hm td.ns-hm-tot, #ns-anio .ns-hm th.ns-hm-tot { border-left: 3px solid var(--color-panel, #fff); font-weight: 800; }
 #ns-anio .ns-hm-ok { background: #D6F0DD; color: #0E6B2A; }
@@ -2988,6 +2994,6 @@ rtF2(tr, RT.sum(R), (c) => { c(''); c('Total · ' + n + ' referencias').colSpan 
 </script>
 
 </div>
-<p class="web-foot">Versión web del tablero. Datos actualizados: 02/12/2026 02:23 PM.</p>
+<p class="web-foot">Versión web del tablero. Datos actualizados: 02/12/2026 02:28 PM.</p>
 </body>
 </html>
