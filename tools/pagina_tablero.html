@@ -2018,7 +2018,8 @@ const series = ys.map((yy) => ({ yy, pts: d3.range(1, 13).map((m) => ({ m, k: yy
 nsLeg(el, [...series.map((sr) => [nsYearName(sr.yy, R), NS.YCOL(sr.yy, ys), true]), ['Meta 95 %', 'var(--cds-chart-status-critical)', true, true]]);
 const W = el.clientWidth, H = 300;
 const svg = d3.select(el).append('svg').attr('width', '100%').attr('viewBox', `0 0 ${W} ${H}`).attr('role', 'img').attr('aria-label', 'Nivel de servicio por año');
-const y = nsY(series.flatMap((sr) => sr.pts.map((p) => p.v)), H, 22);
+// Eje de 50 % a 120 % (2-dic, pedido del usuario) para que se separen las líneas; baja de 50 % solo si algún mes está por debajo.
+const vmin = d3.min(series.flatMap((sr) => sr.pts.map((p) => p.v)).filter((v) => v != null)); const y = d3.scaleLinear([Math.min(0.5, Math.floor((vmin ?? 0.5) * 10) / 10), 1.2], [H - 34, 22]);
 const ml = 46, x = d3.scalePoint(d3.range(1, 13), [ml + 10, W - 14]);
 svg.append('g').attr('transform', `translate(${ml},0)`).call(d3.axisLeft(y).ticks(5).tickSize(-(W - ml - 8)).tickFormat((v) => DM.f0.format(v * 100) + ' %')).call(DM.cleanAxis).call((g) => g.select('.domain').remove());
 svg.append('g').attr('transform', `translate(0,${H - 34})`).call(d3.axisBottom(x).tickSize(0).tickPadding(8).tickFormat((m) => NS.MC[m - 1])).call(DM.cleanAxis);
