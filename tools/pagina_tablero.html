@@ -952,7 +952,8 @@ const defs = svg.append('defs');
 FAMS.forEach(([F, , col]) => { const p = defs.append('pattern').attr('id', 'iv-tr-' + F).attr('patternUnits', 'userSpaceOnUse').attr('width', 6).attr('height', 6).attr('patternTransform', 'rotate(45)');
 p.append('rect').attr('width', 6).attr('height', 6).style('fill', col).style('opacity', 0.35); p.append('rect').attr('width', 2.5).attr('height', 6).style('fill', col); });
 const vmax = d3.max(grupos.flatMap((g) => g.fams.map((f) => f.dias)).concat(grupos.map((g) => g.total))) || 1;
-const y = d3.scaleLinear([0, Math.max(DM.LIM_SOB + 2, vmax) * 1.12], [1, 0]).nice();
+// Escala con tope de 30 días: un valor atípico (ej. salsas en Planta con forecast casi 0) no aplasta las demás barras; la barra se corta y muestra su valor real.
+const y = d3.scaleLinear([0, Math.max(DM.LIM_SOB + 2, Math.min(vmax, 30)) * 1.12], [1, 0]).nice(); const yc = (v) => y(Math.min(v, y.domain()[1]));
 const ml = Math.max(...y.ticks(5).map((v) => DM.textW(svg, DM.f0.format(v), 'dm-axis-t'))) + 10;
 const mr = DM.textW(svg, DM.LIM_SOB + ' días', 'dm-reft') + 8;
 const x0 = d3.scaleBand(grupos.map((g) => g.k), [ml, W - mr]).paddingInner(0.22).paddingOuter(0.08);
@@ -975,11 +976,12 @@ gg.append('rect').attr('x', gx + x0.bandwidth() / 2 - pw / 2).attr('y', 8).attr(
 gg.append('text').attr('text-anchor', 'middle').attr('x', gx + x0.bandwidth() / 2).attr('y', 25).style('fill', '#FFFFFF').style('font-weight', 700).style('font-size', '13px').text(txt);
 g.fams.forEach((f) => {
 const bx = gx + x1(f.F), bw = x1.bandwidth();
-gg.append('rect').attr('x', bx).attr('width', bw).attr('y', y(f.f)).attr('height', y(0) - y(f.f)).style('fill', f.col);
-if (f.tr > 0) gg.append('rect').attr('x', bx).attr('width', bw).attr('y', y(f.dias)).attr('height', y(f.f) - y(f.dias)).style('fill', 'url(#iv-tr-' + f.F + ')');
-gg.append('text').attr('class', 'dm-val').attr('text-anchor', 'middle').attr('x', bx + bw / 2).attr('y', y(f.dias) - 5).style('font-size', bw < 22 ? '10px' : '12px').text(DM.f1.format(f.dias));
+gg.append('rect').attr('x', bx).attr('width', bw).attr('y', yc(f.f)).attr('height', y(0) - yc(f.f)).style('fill', f.col);
+if (f.tr > 0) gg.append('rect').attr('x', bx).attr('width', bw).attr('y', yc(f.dias)).attr('height', yc(f.f) - yc(f.dias)).style('fill', 'url(#iv-tr-' + f.F + ')');
+if (f.dias > y.domain()[1]) [8, 14].forEach((d) => gg.append('line').attr('x1', bx - 2).attr('x2', bx + bw + 2).attr('y1', yc(f.dias) + d + 3).attr('y2', yc(f.dias) + d - 3).style('stroke', 'var(--color-panel, #fff)').attr('stroke-width', 2.5));
+gg.append('text').attr('class', 'dm-val').attr('text-anchor', 'middle').attr('x', bx + bw / 2).attr('y', yc(f.dias) - 5).style('font-size', bw < 22 ? '10px' : '12px').text(DM.f1.format(f.dias));
 gg.append('rect').attr('x', bx).attr('width', bw).attr('y', top).attr('height', y0 - top).attr('fill', 'transparent')
-.on('mousemove', () => DM.showTip(tip, el, bx + bw / 2, y(f.dias), [g.nombre + ' · ' + f.n, 'Inventario físico: ' + DM.f1.format(f.f) + ' días', 'Tránsito: ' + DM.f1.format(f.tr) + ' días', 'Total: ' + DM.f1.format(f.dias) + ' días']))
+.on('mousemove', () => DM.showTip(tip, el, bx + bw / 2, yc(f.dias), [g.nombre + ' · ' + f.n, 'Inventario físico: ' + DM.f1.format(f.f) + ' días', 'Tránsito: ' + DM.f1.format(f.tr) + ' días', 'Total: ' + DM.f1.format(f.dias) + ' días']))
 .on('mouseleave', () => { tip.hidden = true; });
 });
 });
@@ -997,7 +999,7 @@ if (!rows.length) return;
 const W = el.clientWidth, H = 250;
 const svg = d3.select(el).append('svg').attr('width', '100%').attr('viewBox', `0 0 ${W} ${H}`).attr('role', 'img').attr('aria-label', 'Días de inventario de ' + fam.toLowerCase() + ' por ciudad');
 const maxV = d3.max(rows, (r) => Math.max(r.dias, r.dias_a || 0));
-const y = d3.scaleLinear([0, Math.max(DM.LIM_SOB + 2, maxV * 1.12)], [1, 0]).nice();
+const y = d3.scaleLinear([0, Math.max(DM.LIM_SOB + 2, Math.min(maxV, 30) * 1.12)], [1, 0]).nice(); const yc = (v) => y(Math.min(v, y.domain()[1]));
 const ml = Math.max(...y.ticks(4).map((v) => DM.textW(svg, DM.f0.format(v), 'dm-axis-t'))) + 8;
 const mr = 10;
 const x = d3.scalePoint(rows.map((r) => r.ciudad), [ml, W - mr]).padding(0.5);
@@ -1008,15 +1010,15 @@ svg.append('g').attr('transform', `translate(${ml},0)`).call(d3.axisLeft(y).tick
 DM.drawCityAxis(svg, x, y0, ax).selectAll('text').style('font-weight', 700).style('fill', 'var(--color-fg)').style('font-size', '12.5px');
 [[DM.LIM_CRIT, 'dm-ref dm-ref-bad'], [DM.LIM_SOB, 'dm-ref']].forEach(([v, cls]) => svg.append('line').attr('class', cls).attr('x1', ml).attr('x2', W - mr).attr('y1', y(v)).attr('y2', y(v)));
 const lineA = rows.filter((r) => r.dias_a != null);
-svg.append('path').datum(lineA).attr('fill', 'none').style('stroke', 'var(--dm-orange)').attr('stroke-width', 2).attr('stroke-dasharray', '5 3').attr('stroke-linejoin', 'round').attr('d', d3.line((r) => x(r.ciudad), (r) => y(r.dias_a)).curve(d3.curveMonotoneX));
-svg.append('g').selectAll('circle').data(lineA).join('circle').attr('cx', (r) => x(r.ciudad)).attr('cy', (r) => y(r.dias_a)).attr('r', 3).style('fill', 'var(--dm-orange)');
-svg.append('path').datum(rows).attr('fill', 'none').style('stroke', 'var(--dm-green)').attr('stroke-width', 2.5).attr('stroke-linejoin', 'round').attr('stroke-linecap', 'round').attr('d', d3.line((r) => x(r.ciudad), (r) => y(r.dias)).curve(d3.curveMonotoneX));
-svg.append('g').selectAll('circle').data(rows).join('circle').attr('cx', (r) => x(r.ciudad)).attr('cy', (r) => y(r.dias)).attr('r', 4).style('fill', (r) => (r.dias < DM.LIM_CRIT ? 'var(--dm-crit)' : 'var(--dm-green)')).style('stroke', 'var(--color-panel)').attr('stroke-width', 1.5);
+svg.append('path').datum(lineA).attr('fill', 'none').style('stroke', 'var(--dm-orange)').attr('stroke-width', 2).attr('stroke-dasharray', '5 3').attr('stroke-linejoin', 'round').attr('d', d3.line((r) => x(r.ciudad), (r) => yc(r.dias_a)).curve(d3.curveMonotoneX));
+svg.append('g').selectAll('circle').data(lineA).join('circle').attr('cx', (r) => x(r.ciudad)).attr('cy', (r) => yc(r.dias_a)).attr('r', 3).style('fill', 'var(--dm-orange)');
+svg.append('path').datum(rows).attr('fill', 'none').style('stroke', 'var(--dm-green)').attr('stroke-width', 2.5).attr('stroke-linejoin', 'round').attr('stroke-linecap', 'round').attr('d', d3.line((r) => x(r.ciudad), (r) => yc(r.dias)).curve(d3.curveMonotoneX));
+svg.append('g').selectAll('circle').data(rows).join('circle').attr('cx', (r) => x(r.ciudad)).attr('cy', (r) => yc(r.dias)).attr('r', 4).style('fill', (r) => (r.dias < DM.LIM_CRIT ? 'var(--dm-crit)' : 'var(--dm-green)')).style('stroke', 'var(--color-panel)').attr('stroke-width', 1.5);
 svg.append('g').selectAll('text').data(rows).join('text').attr('class', 'dm-val').attr('text-anchor', 'middle').attr('x', (r) => x(r.ciudad))
-.attr('y', (r) => (r.dias_a != null && r.dias_a > r.dias && y(r.dias) - y(r.dias_a) < 16 ? y(r.dias) + 16 : y(r.dias) - 9)).text((r) => DM.f1.format(r.dias));
+.attr('y', (r) => (r.dias_a != null && r.dias_a > r.dias && yc(r.dias) - yc(r.dias_a) < 16 ? yc(r.dias) + 16 : yc(r.dias) - 9)).text((r) => DM.f1.format(r.dias));
 const tip = DM.tipFor(el);
 svg.append('g').selectAll('rect').data(rows).join('rect').attr('x', (r) => x(r.ciudad) - x.step() / 2).attr('width', x.step()).attr('y', 0).attr('height', y0).attr('fill', 'transparent')
-.on('mousemove', (e, r) => DM.showTip(tip, el, x(r.ciudad), y(r.dias), [DM.NAME[r.ciudad] || r.ciudad, 'Días de la familia: ' + DM.fd(r.dias), 'Días tipo A: ' + (r.dias_a != null ? DM.fd(r.dias_a) : 'sin tipo A')]))
+.on('mousemove', (e, r) => DM.showTip(tip, el, x(r.ciudad), yc(r.dias), [DM.NAME[r.ciudad] || r.ciudad, 'Días de la familia: ' + DM.fd(r.dias), 'Días tipo A: ' + (r.dias_a != null ? DM.fd(r.dias_a) : 'sin tipo A')]))
 .on('mouseleave', () => { tip.hidden = true; });
 });
 
@@ -2361,20 +2363,20 @@ if (g.tot != null) head.append('span').attr('class', 'pp-fam-badge').text('Total
 const host = box.append('div').style('position', 'relative').node();
 const W = Math.max(host.clientWidth, 200), H = 270;
 const svg = d3.select(host).append('svg').attr('width', '100%').attr('viewBox', `0 0 ${W} ${H}`).attr('role', 'img').attr('aria-label', 'Días de inventario de ' + name + ' por ciudad');
-const y = d3.scaleLinear([0, vmax * 1.12], [H - 66, 16]).nice();
+const y = d3.scaleLinear([0, Math.min(vmax, 30) * 1.12], [H - 66, 16]).nice(); const yc = (v) => y(Math.min(v, y.domain()[1]));
 const ml = 26, mr = 4;
 svg.append('g').attr('transform', `translate(${ml},0)`).call(d3.axisLeft(y).ticks(5).tickSize(-(W - ml - mr))).call(DM.cleanAxis).call((gg) => gg.select('.domain').remove());
 [DM.LIM_CRIT, DM.LIM_SOB].forEach((l) => { if (l <= y.domain()[1]) svg.append('line').attr('x1', ml).attr('x2', W - mr).attr('y1', y(l)).attr('y2', y(l)).style('stroke', l === DM.LIM_CRIT ? 'var(--cds-chart-status-critical)' : 'var(--cds-chart-reference)').attr('stroke-dasharray', '4 4'); });
 const items = g.cities.map((c) => ({ k: c.ciudad, v: c.dias, lab: DM.NAME[c.ciudad] || c.ciudad }));
 const x1 = d3.scaleBand(items.map((i) => i.k), [ml + 4, W - mr]).padding(0.18);
 const gg = svg.append('g');
-gg.selectAll('rect').data(items.filter((i) => i.v != null)).join('rect').attr('x', (i) => x1(i.k)).attr('width', x1.bandwidth()).attr('y', (i) => y(i.v)).attr('height', (i) => y(0) - y(i.v)).attr('rx', 2).style('fill', '#3B45C4');
-gg.selectAll('text.v').data(items.filter((i) => i.v != null)).join('text').attr('class', 'dm-val dm-halo' + (x1.bandwidth() < 16 ? ' dm-small' : '')).attr('text-anchor', 'middle').attr('x', (i) => x1(i.k) + x1.bandwidth() / 2).attr('y', (i) => y(i.v) - 5).text((i) => DM.f0.format(i.v));
+gg.selectAll('rect').data(items.filter((i) => i.v != null)).join('rect').attr('x', (i) => x1(i.k)).attr('width', x1.bandwidth()).attr('y', (i) => yc(i.v)).attr('height', (i) => y(0) - yc(i.v)).attr('rx', 2).style('fill', '#3B45C4');
+gg.selectAll('text.v').data(items.filter((i) => i.v != null)).join('text').attr('class', 'dm-val dm-halo' + (x1.bandwidth() < 16 ? ' dm-small' : '')).attr('text-anchor', 'middle').attr('x', (i) => x1(i.k) + x1.bandwidth() / 2).attr('y', (i) => yc(i.v) - 5).text((i) => DM.f0.format(i.v));
 gg.selectAll('text.c').data(items).join('text').attr('class', 'dm-axis-t').attr('text-anchor', 'end').style('font-weight', 700).style('fill', 'var(--color-fg)')
 .attr('transform', (i) => `translate(${x1(i.k) + x1.bandwidth() / 2 + 3},${H - 60}) rotate(-40)`).text((i) => i.lab);
 const tip = DM.tipFor(host);
 gg.selectAll('rect.hit').data(items).join('rect').attr('x', (i) => x1(i.k)).attr('width', x1.bandwidth()).attr('y', 0).attr('height', H - 66).attr('fill', 'transparent')
-.on('mousemove', (ev, i) => DM.showTip(tip, host, x1(i.k) + x1.bandwidth() / 2, y(i.v || 0), [name + ' · ' + i.lab, 'Días de inventario: ' + (i.v == null ? '—' : DM.f1.format(i.v))]))
+.on('mousemove', (ev, i) => DM.showTip(tip, host, x1(i.k) + x1.bandwidth() / 2, yc(i.v || 0), [name + ' · ' + i.lab, 'Días de inventario: ' + (i.v == null ? '—' : DM.f1.format(i.v))]))
 .on('mouseleave', () => { tip.hidden = true; });
 });
 });
