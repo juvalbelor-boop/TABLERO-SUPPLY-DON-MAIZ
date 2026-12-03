@@ -61,7 +61,18 @@ for r in wb['KPI Detalle'].iter_rows(min_row=7, values_only=True):
                      dias=r[12] if isinstance(r[12], (int, float)) else None, estado=str(r[13] or '')))
     e_ = refs[-1]; e_['estado'] = e_['estado'] if e_['estado'] in ('SIN INVENTARIO', 'SOBRECAPACIDAD') else sem(e_['pct'] or 0)
 faltan = sorted(set(str(r[0]).strip() for r in unicos) - vistos)
-if faltan: errores.append('Referencias de "Base de datos" que no están en "KPI Detalle": ' + ', '.join(faltan))
+# 3-dic-2026 (decisión del usuario): si "KPI Detalle" no trae referencias que sí están en "Base de datos" (y por eso en el Resumen),
+# se agregan al detalle con los datos de "Base de datos" (capacidad, existencia, almacén y costo total), sin salidas ni días.
+if faltan:
+    for r in unicos:
+        cod = str(r[0]).strip()
+        if cod not in faltan: continue
+        cap_, inv_ = num(r[3]), num(r[4]); pct_ = inv_ / cap_ if cap_ else None
+        refs.append(dict(cod=cod, desc=str(r[1] or '').strip(), alm=str(r[5] or '').strip(), um=str(r[2] or '').strip(), cap=cap_, inv=inv_, pct=pct_,
+                         disp=cap_ - inv_, costo=num(r[7]), salidas=None, dias=None,
+                         estado='SIN INVENTARIO' if not inv_ else 'SOBRECAPACIDAD' if pct_ and pct_ > 1 else sem(pct_ or 0)))
+        vistos.add(cod)
+    avisos.append(f'{len(faltan)} referencias de "Base de datos" no estaban en "KPI Detalle" y se agregaron al detalle desde "Base de datos": ' + ', '.join(faltan))
 # Obsoletos (25-nov, almacén): son los códigos del archivo Inventario_Obsoletos ("Detalle por Referencia", columna Código).
 # Materia prima no se clasifica en nacional/exportación; solo general u obsoleto. Los valores salen del archivo de materia prima.
 obs = {}
