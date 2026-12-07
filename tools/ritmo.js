@@ -141,3 +141,53 @@ const R = rtTq(s), n = d3.rollups(R, (v) => d3.sum(v, (r) => r.fc), (r) => r.ref
 rtF2(tr, RT.sum(R), (c) => { c(''); c('Total · ' + n + ' referencias').colSpan = 2; }); tf.append(tr); });
 // Mes en los títulos.
 ['rt-mes-t', 'rt-mes-t2', 'rt-mes-t3'].forEach((n) => dash.draw(n, (el) => { const s = RT.sel(); el.textContent = s ? RT.mesL(s.mes) : ''; }));
+
+// Gasto logístico ÷ venta neta (hoja Gasto Venta del archivo de gasto; en gasto_estado.venta). Año actual vs anterior, mes a mes.
+const GV = () => { const e = GL.est(); const v = e && Array.isArray(e.venta) ? e.venta.filter((r) => r.venta > 0) : []; if (!v.length) return null;
+const ult = v.reduce((a, r) => (r.mes > a ? r.mes : a), ''); const a1 = ult.slice(0, 4), a0 = String(+a1 - 1);
+const por = (a) => v.filter((r) => r.mes.slice(0, 4) === a).map((r) => ({ ...r, m: +r.mes.slice(4) }));
+const acum = (a) => { const s = por(a).filter((r) => r.m <= +ult.slice(4)); const g = d3.sum(s, (r) => r.gasto), ve = d3.sum(s, (r) => r.venta); return s.length ? { g, ve, p: g / ve, n: s.length } : null; };
+return { ult, a1, a0, s1: por(a1), s0: por(a0), c1: acum(a1), c0: acum(a0) }; };
+const gvPct = (p) => DM.f1.format(p * 100) + ' %';
+const gvPp = (d) => (d >= 0 ? '+' : '−') + DM.f1.format(Math.abs(d * 100)) + ' pp';
+dash.draw('gv-kpis', (el) => {
+const G = GV(); el.replaceChildren(); if (!G) { el.textContent = '—'; return; }
+const m = +G.ult.slice(4), r1 = G.s1.find((r) => r.m === m), r0 = G.s0.find((r) => r.m === m);
+const tile = (lab, val, del, cls) => { const t = document.createElement('div'); t.className = 'dm-tile';
+t.innerHTML = '<span class="dm-tile-l"></span><span class="dm-tile-v"></span><span class="dm-tile-d"></span>';
+t.children[0].textContent = lab; t.children[1].textContent = val; t.children[2].textContent = del || ''; if (cls) t.children[2].classList.add(cls); el.append(t); };
+const rg = GL.MC[0] + '–' + GL.MC[m - 1];
+if (G.c1) { const d = G.c0 ? G.c1.p - G.c0.p : null;
+tile('Gasto ÷ venta acumulado ' + G.a1 + ' (' + rg + ')', gvPct(G.c1.p), d == null ? '' : (d > 0 ? '▲ ' : '▼ ') + gvPp(d) + ' vs ' + G.a0 + ' (' + gvPct(G.c0.p) + ')', d == null ? '' : d > 0 ? 'dm-down' : 'dm-up'); }
+if (r1) { const d = r0 ? r1.pct - r0.pct : null;
+tile('Último mes (' + GL.mTxt(G.ult) + ')', gvPct(r1.pct), d == null ? '' : (d > 0 ? '▲ ' : '▼ ') + gvPp(d) + ' vs ' + GL.MC[m - 1] + ' ' + G.a0 + ' (' + gvPct(r0.pct) + ')', d == null ? '' : d > 0 ? 'dm-down' : 'dm-up'); }
+if (G.c1) tile('Gasto y venta neta ' + G.a1 + ' (' + rg + ')', GL.mill(G.c1.g), 'Venta neta ' + GL.mill(G.c1.ve));
+});
+dash.draw('gv-ley', (el) => { const G = GV(); el.replaceChildren(); if (!G) return;
+el.innerHTML = '<span><span class="dm-sw dm-sw-line dm-sw-g"></span>' + G.a1 + '</span><span><span class="dm-sw dm-sw-line" style="background: var(--cds-chart-muted)"></span>' + G.a0 + '</span><span><span class="dm-sw dm-sw-line" style="background: repeating-linear-gradient(90deg, var(--dm-orange-2) 0 5px, transparent 5px 8px)"></span>Acumulado ' + G.a1 + (G.c1 ? ' (' + gvPct(G.c1.p) + ')' : '') + '</span>'; });
+dash.draw('gv', (el) => {
+const G = GV(); if (!G) { DM.fail(el, dash.data('gasto_estado').status); return; }
+el.replaceChildren();
+const W = el.clientWidth, H = 340, mb = 30, mt = 24;
+const svg = d3.select(el).append('svg').attr('width', '100%').attr('viewBox', `0 0 ${W} ${H}`).attr('role', 'img').attr('aria-label', 'Gasto logístico sobre la venta neta, ' + G.a1 + ' vs ' + G.a0);
+const vmax = d3.max([...G.s1, ...G.s0], (r) => r.pct) || 0.15;
+const y = d3.scaleLinear([0, vmax * 1.18], [H - mb, mt]).nice();
+const ml = DM.textW(svg, '00 %', 'dm-axis-t') + 12, mr = 14;
+const x = d3.scalePoint(d3.range(1, 13), [ml + 18, W - mr - 18]);
+svg.append('g').attr('transform', `translate(${ml},0)`).call(d3.axisLeft(y).ticks(5).tickSize(-(W - ml - mr)).tickFormat((v) => DM.f0.format(v * 100) + ' %')).call(DM.cleanAxis).call((g) => g.select('.domain').remove());
+svg.append('g').attr('transform', `translate(0,${H - mb})`).call(d3.axisBottom(x).tickSize(0).tickPadding(8).tickFormat((m) => (x.step() < 40 ? GL.MC[m - 1].charAt(0).toUpperCase() : GL.MC[m - 1]))).call(DM.cleanAxis).call((g) => g.select('.domain').remove());
+if (G.c1) { svg.append('line').attr('x1', ml).attr('x2', W - mr).attr('y1', y(G.c1.p)).attr('y2', y(G.c1.p)).style('stroke', 'var(--dm-orange-2)').attr('stroke-width', 1.5).attr('stroke-dasharray', '6 4');
+}
+const ln = d3.line().x((r) => x(r.m)).y((r) => y(r.pct));
+svg.append('path').datum(G.s0).attr('fill', 'none').style('stroke', 'var(--cds-chart-muted)').attr('stroke-width', 2).attr('d', ln);
+svg.append('g').selectAll('circle').data(G.s0).join('circle').attr('cx', (r) => x(r.m)).attr('cy', (r) => y(r.pct)).attr('r', 3.5).style('fill', 'var(--cds-chart-muted)');
+svg.append('path').datum(G.s1).attr('fill', 'none').style('stroke', 'var(--dm-green)').attr('stroke-width', 3).attr('stroke-linejoin', 'round').attr('d', ln);
+svg.append('g').selectAll('circle').data(G.s1).join('circle').attr('cx', (r) => x(r.m)).attr('cy', (r) => y(r.pct)).attr('r', 5).style('fill', 'var(--dm-green)').style('stroke', 'var(--color-panel)').attr('stroke-width', 2);
+svg.append('g').selectAll('text').data(G.s1).join('text').attr('class', 'dm-val dm-halo').attr('text-anchor', 'middle').attr('x', (r) => x(r.m)).attr('y', (r) => y(r.pct) - 11).style('font-weight', 700).style('font-size', x.step() < 40 ? '10px' : null).text((r) => (x.step() < 40 ? DM.f1.format(r.pct * 100) : gvPct(r.pct)));
+const tip = DM.tipFor(el), st = x.step();
+svg.append('g').selectAll('rect').data(d3.range(1, 13)).join('rect').attr('x', (m) => x(m) - st / 2).attr('width', st).attr('y', 0).attr('height', H - mb).attr('fill', 'transparent')
+.on('mousemove', (e, m) => { const a = G.s1.find((r) => r.m === m), b = G.s0.find((r) => r.m === m);
+const L = (r, an) => (r ? [an + ': ' + gvPct(r.pct), '   Gasto ' + GL.mill(r.gasto) + ' · venta neta ' + GL.mill(r.venta)] : [an + ': sin dato']);
+DM.showTip(tip, el, x(m), 40, [GL.MC[m - 1].toUpperCase(), ...L(a, G.a1), ...L(b, G.a0), ...(a && b ? ['Diferencia: ' + gvPp(a.pct - b.pct)] : [])]); })
+.on('mouseleave', () => { tip.hidden = true; });
+});
