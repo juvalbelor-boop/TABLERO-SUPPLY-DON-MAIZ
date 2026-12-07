@@ -164,30 +164,29 @@ tile('Último mes (' + GL.mTxt(G.ult) + ')', gvPct(r1.pct), d == null ? '' : (d 
 if (G.c1) tile('Gasto y venta neta ' + G.a1 + ' (' + rg + ')', GL.mill(G.c1.g), 'Venta neta ' + GL.mill(G.c1.ve));
 });
 dash.draw('gv-ley', (el) => { const G = GV(); el.replaceChildren(); if (!G) return;
-el.innerHTML = '<span><span class="dm-sw dm-sw-line dm-sw-g"></span>' + G.a1 + '</span><span><span class="dm-sw dm-sw-line" style="background: var(--cds-chart-muted)"></span>' + G.a0 + '</span><span><span class="dm-sw dm-sw-line" style="background: repeating-linear-gradient(90deg, var(--dm-orange-2) 0 5px, transparent 5px 8px)"></span>Acumulado ' + G.a1 + (G.c1 ? ' (' + gvPct(G.c1.p) + ')' : '') + '</span>'; });
+el.innerHTML = '<span><span class="dm-sw" style="background: var(--cds-chart-muted)"></span>' + G.a0 + '</span><span><span class="dm-sw dm-sw-g"></span>' + G.a1 + '</span>'; });
 dash.draw('gv', (el) => {
 const G = GV(); if (!G) { DM.fail(el, dash.data('gasto_estado').status); return; }
 el.replaceChildren();
-const W = el.clientWidth, H = 340, mb = 30, mt = 24;
-const svg = d3.select(el).append('svg').attr('width', '100%').attr('viewBox', `0 0 ${W} ${H}`).attr('role', 'img').attr('aria-label', 'Gasto logístico sobre la venta neta, ' + G.a1 + ' vs ' + G.a0);
+// Columnas por mes: año anterior (gris) y año actual (azul, con el % encima). Eje desde 0.
+const W = el.clientWidth, H = W < 600 ? 300 : 360, mb = 30, mt = 26;
+const svg = d3.select(el).append('svg').attr('width', '100%').attr('viewBox', `0 0 ${W} ${H}`).attr('role', 'img').attr('aria-label', 'Gasto logístico sobre la venta neta por mes, ' + G.a0 + ' y ' + G.a1);
 const vmax = d3.max([...G.s1, ...G.s0], (r) => r.pct) || 0.15;
-const y = d3.scaleLinear([0, vmax * 1.18], [H - mb, mt]).nice();
-const ml = DM.textW(svg, '00 %', 'dm-axis-t') + 12, mr = 14;
-const x = d3.scalePoint(d3.range(1, 13), [ml + 18, W - mr - 18]);
+const y = d3.scaleLinear([0, Math.max(0.15, vmax * 1.12)], [H - mb, mt]).nice();
+const ml = DM.textW(svg, '00 %', 'dm-axis-t') + 12, mr = 8;
+const x0 = d3.scaleBand(d3.range(1, 13), [ml, W - mr]).paddingInner(0.22).paddingOuter(0.1);
+const x1 = d3.scaleBand([G.a0, G.a1], [0, x0.bandwidth()]).padding(0.08);
 svg.append('g').attr('transform', `translate(${ml},0)`).call(d3.axisLeft(y).ticks(5).tickSize(-(W - ml - mr)).tickFormat((v) => DM.f0.format(v * 100) + ' %')).call(DM.cleanAxis).call((g) => g.select('.domain').remove());
-svg.append('g').attr('transform', `translate(0,${H - mb})`).call(d3.axisBottom(x).tickSize(0).tickPadding(8).tickFormat((m) => (x.step() < 40 ? GL.MC[m - 1].charAt(0).toUpperCase() : GL.MC[m - 1]))).call(DM.cleanAxis).call((g) => g.select('.domain').remove());
-if (G.c1) { svg.append('line').attr('x1', ml).attr('x2', W - mr).attr('y1', y(G.c1.p)).attr('y2', y(G.c1.p)).style('stroke', 'var(--dm-orange-2)').attr('stroke-width', 1.5).attr('stroke-dasharray', '6 4');
-}
-const ln = d3.line().x((r) => x(r.m)).y((r) => y(r.pct));
-svg.append('path').datum(G.s0).attr('fill', 'none').style('stroke', 'var(--cds-chart-muted)').attr('stroke-width', 2).attr('d', ln);
-svg.append('g').selectAll('circle').data(G.s0).join('circle').attr('cx', (r) => x(r.m)).attr('cy', (r) => y(r.pct)).attr('r', 3.5).style('fill', 'var(--cds-chart-muted)');
-svg.append('path').datum(G.s1).attr('fill', 'none').style('stroke', 'var(--dm-green)').attr('stroke-width', 3).attr('stroke-linejoin', 'round').attr('d', ln);
-svg.append('g').selectAll('circle').data(G.s1).join('circle').attr('cx', (r) => x(r.m)).attr('cy', (r) => y(r.pct)).attr('r', 5).style('fill', 'var(--dm-green)').style('stroke', 'var(--color-panel)').attr('stroke-width', 2);
-svg.append('g').selectAll('text').data(G.s1).join('text').attr('class', 'dm-val dm-halo').attr('text-anchor', 'middle').attr('x', (r) => x(r.m)).attr('y', (r) => y(r.pct) - 11).style('font-weight', 700).style('font-size', x.step() < 40 ? '10px' : null).text((r) => (x.step() < 40 ? DM.f1.format(r.pct * 100) : gvPct(r.pct)));
-const tip = DM.tipFor(el), st = x.step();
-svg.append('g').selectAll('rect').data(d3.range(1, 13)).join('rect').attr('x', (m) => x(m) - st / 2).attr('width', st).attr('y', 0).attr('height', H - mb).attr('fill', 'transparent')
+svg.append('g').attr('transform', `translate(0,${H - mb})`).call(d3.axisBottom(x0).tickSize(0).tickPadding(8).tickFormat((m) => (x0.step() < 40 ? GL.MC[m - 1].charAt(0).toUpperCase() : GL.MC[m - 1]))).call(DM.cleanAxis);
+const bars = (S, an, fill) => svg.append('g').selectAll('rect').data(S).join('rect').attr('x', (r) => x0(r.m) + x1(an)).attr('width', x1.bandwidth()).attr('y', (r) => y(r.pct)).attr('height', (r) => y(0) - y(r.pct)).attr('rx', 3).style('fill', fill);
+bars(G.s0, G.a0, 'var(--cds-chart-muted)'); bars(G.s1, G.a1, 'var(--dm-green)');
+const full = x1.bandwidth() >= DM.textW(svg, '00,0 %', 'dm-val') + 2, mid = x1.bandwidth() >= DM.textW(svg, '00,0', 'dm-val');
+svg.append('g').selectAll('text').data(G.s1).join('text').attr('class', 'dm-val dm-halo').attr('text-anchor', 'middle').attr('x', (r) => x0(r.m) + x1(G.a1) + x1.bandwidth() / 2).attr('y', (r) => y(r.pct) - 6)
+.style('font-weight', 700).style('font-size', full ? '13px' : mid ? '11px' : '9px').text((r) => DM.f1.format(r.pct * 100) + ' %');
+const tip = DM.tipFor(el);
+svg.append('g').selectAll('rect.hit').data(d3.range(1, 13)).join('rect').attr('x', (m) => x0(m)).attr('width', x0.bandwidth()).attr('y', 0).attr('height', H - mb).attr('fill', 'transparent')
 .on('mousemove', (e, m) => { const a = G.s1.find((r) => r.m === m), b = G.s0.find((r) => r.m === m);
 const L = (r, an) => (r ? [an + ': ' + gvPct(r.pct), '   Gasto ' + GL.mill(r.gasto) + ' · venta neta ' + GL.mill(r.venta)] : [an + ': sin dato']);
-DM.showTip(tip, el, x(m), 40, [GL.MC[m - 1].toUpperCase(), ...L(a, G.a1), ...L(b, G.a0), ...(a && b ? ['Diferencia: ' + gvPp(a.pct - b.pct)] : [])]); })
+DM.showTip(tip, el, x0(m) + x0.bandwidth() / 2, 40, [GL.MC[m - 1].toUpperCase(), ...L(a, G.a1), ...L(b, G.a0), ...(a && b ? ['Diferencia: ' + gvPp(a.pct - b.pct)] : [])]); })
 .on('mouseleave', () => { tip.hidden = true; });
 });
