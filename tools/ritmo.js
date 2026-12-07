@@ -181,8 +181,10 @@ svg.append('g').attr('transform', `translate(0,${H - mb})`).call(d3.axisBottom(x
 const bars = (S, an, fill) => svg.append('g').selectAll('rect').data(S).join('rect').attr('x', (r) => x0(r.m) + x1(an)).attr('width', x1.bandwidth()).attr('y', (r) => y(r.pct)).attr('height', (r) => y(0) - y(r.pct)).attr('rx', 3).style('fill', fill);
 bars(G.s0, G.a0, 'var(--cds-chart-muted)'); bars(G.s1, G.a1, 'var(--dm-green)');
 const full = x1.bandwidth() >= DM.textW(svg, '00,0 %', 'dm-val') + 2, mid = x1.bandwidth() >= DM.textW(svg, '00,0', 'dm-val');
-svg.append('g').selectAll('text').data(G.s1).join('text').attr('class', 'dm-val dm-halo').attr('text-anchor', 'middle').attr('x', (r) => x0(r.m) + x1(G.a1) + x1.bandwidth() / 2).attr('y', (r) => y(r.pct) - 6)
-.style('font-weight', 700).style('font-size', full ? '13px' : mid ? '11px' : '9px').text((r) => DM.f1.format(r.pct * 100) + ' %');
+// % encima de cada barra, de los dos años (2025 en gris oscuro, 2026 en negro).
+const lab = (S, an, col) => svg.append('g').selectAll('text').data(S).join('text').attr('class', 'dm-val dm-halo').attr('text-anchor', 'middle').attr('x', (r) => x0(r.m) + x1(an) + x1.bandwidth() / 2).attr('y', (r) => y(r.pct) - 6)
+.style('font-weight', 700).style('fill', col).style('font-size', full ? '13px' : mid ? '11px' : '9px').text((r) => DM.f1.format(r.pct * 100) + ' %');
+lab(G.s0, G.a0, 'var(--color-fg-muted)'); lab(G.s1, G.a1, null);
 const tip = DM.tipFor(el);
 svg.append('g').selectAll('rect.hit').data(d3.range(1, 13)).join('rect').attr('x', (m) => x0(m)).attr('width', x0.bandwidth()).attr('y', 0).attr('height', H - mb).attr('fill', 'transparent')
 .on('mousemove', (e, m) => { const a = G.s1.find((r) => r.m === m), b = G.s0.find((r) => r.m === m);
