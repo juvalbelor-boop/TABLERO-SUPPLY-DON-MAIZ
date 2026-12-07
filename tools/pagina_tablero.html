@@ -779,12 +779,9 @@ padding: var(--cds-pad-xs) .4rem; border-bottom: 2px solid var(--dm-orange); whi
 <p class="dm-note">Gasto logístico 2026 del archivo del gerente <b data-draw="g-archivo" data-source="gasto_estado">—</b>. Real cargado hasta <b data-draw="g-hasta" data-source="gasto_estado">—</b>. Las comparaciones contra presupuesto y forecast usan solo los meses que ya tienen real.</p>
 </div>
 
-<div class="g-top" id="gasto-indicadores">
-<section class="dm-card g-acum-card"><h2 class="dm-h2">Real vs presupuesto acumulado <span class="g-acum-rango" data-draw="gk-acum-l" data-source="gasto">—</span></h2>
-<div class="dm-chart" data-draw="g-acum" data-source="gasto"></div></section>
-<div class="dm-tile"><span class="dm-tile-l">Promedio mensual real</span><span class="dm-tile-v" data-draw="gk-prom" data-source="gasto">—</span></div>
-<div class="dm-tile"><span class="dm-tile-l" data-draw="gk-xton-l" data-source="gasto">—</span><span class="dm-tile-v" data-draw="gk-xton" data-source="gasto">—</span></div>
-</div>
+<section class="dm-card dm-card-o" id="gasto-card-pp"><h2 class="dm-h2">Gasto logístico: presupuesto, forecast y real</h2>
+<div class="dm-legend"><span><span class="dm-sw" style="background: var(--cds-chart-muted)"></span>Presupuesto</span><span><span class="dm-sw dm-sw-o"></span>Forecast</span><span><span class="dm-sw dm-sw-g"></span>Real</span><span><span class="dm-sw dm-sw-line" style="background: var(--dm-green-dk)"></span>Gasto por tonelada efectiva (franja de arriba)</span></div>
+<div class="dm-chart" data-draw="pp-gasto" data-source="gasto ventas"></div></section>
 
 <section class="dm-card" id="gasto-venta"><h2 class="dm-h2">Gasto logístico sobre la venta neta</h2>
 <div class="gv-kpis" data-draw="gv-kpis" data-source="gasto_estado"></div>
@@ -794,6 +791,13 @@ padding: var(--cds-pad-xs) .4rem; border-bottom: 2px solid var(--dm-orange); whi
 <section class="dm-card dm-card-o" id="gasto-total"><h2 class="dm-h2">Presupuesto, forecast y real por mes</h2>
 <div class="dm-legend"><span><span class="dm-sw" style="background: var(--cds-chart-muted)"></span>Presupuesto</span><span><span class="dm-sw dm-sw-o"></span>Forecast</span><span><span class="dm-sw dm-sw-g"></span>Real</span><span style="font-weight: 700">Encima del real: diferencia real − presupuesto en millones (rojo: por encima · verde: por debajo)</span></div>
 <div class="dm-chart" data-draw="g-tot" data-source="gasto"></div></section>
+
+<div class="g-top" id="gasto-indicadores">
+<section class="dm-card g-acum-card"><h2 class="dm-h2">Real vs presupuesto acumulado <span class="g-acum-rango" data-draw="gk-acum-l" data-source="gasto">—</span></h2>
+<div class="dm-chart" data-draw="g-acum" data-source="gasto"></div></section>
+<div class="dm-tile"><span class="dm-tile-l">Promedio mensual real</span><span class="dm-tile-v" data-draw="gk-prom" data-source="gasto">—</span></div>
+<div class="dm-tile"><span class="dm-tile-l" data-draw="gk-xton-l" data-source="gasto">—</span><span class="dm-tile-v" data-draw="gk-xton" data-source="gasto">—</span></div>
+</div>
 
 <section class="dm-card" id="gasto-ton"><h2 class="dm-h2">Gasto total y gasto por tonelada efectiva</h2>
 <div class="dm-legend"><span><span class="dm-sw dm-sw-g"></span>Gasto total del mes</span><span><span class="dm-sw dm-sw-line" style="background: repeating-linear-gradient(90deg, var(--dm-green-dk) 0 5px, transparent 5px 8px)"></span>Promedio mensual del gasto total</span><span><span class="dm-sw dm-sw-line dm-sw-o"></span>Gasto por tonelada efectiva (franja de arriba)</span></div>
