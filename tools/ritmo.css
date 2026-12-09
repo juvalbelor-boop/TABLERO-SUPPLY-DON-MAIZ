@@ -75,3 +75,6 @@
 #ritmo .iv-gchild td { background: #F7F8FD; }
 #ritmo .iv-gchild td.iv-city { padding-left: 3.2rem; font-weight: 500; }
 #ritmo .iv-child .iv-exp { transform: scale(.85); }
+
+/* 9-dic-2026: tablas por canal y por cliente con los números centrados (pedido del usuario). */
+:is(#rt-t1, #rt-t2) .lc-table .lc-n { text-align: center; }
