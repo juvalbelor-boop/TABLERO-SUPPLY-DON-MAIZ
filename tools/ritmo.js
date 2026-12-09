@@ -92,13 +92,14 @@ dash.draw('rt-canal', (el) => { const s = RT.sel(); if (!s) { DM.fail(el, dash.d
 // Tabla 1 · por canal, con "Cómo vamos" en paquetes (9-dic-2026, pedido del usuario): forecast × % de la cuota del canal acumulada hasta ayer.
 // rtQ suma por canal: Σ forecast del canal × cómo vamos del canal; canales sin cuota no suman (si ninguno tiene, '—').
 const rtQ = (R, mes) => { let t = 0, ok = false; d3.rollups(R, (v) => d3.sum(v, (r) => r.fc), (r) => r.canal).forEach(([k, f]) => { const p = RT.como(mes, [k]); if (p != null) { t += f * p; ok = true; } }); return ok ? t : null; };
-const rtCv = (tr, o, q, c) => { c(q == null ? '—' : RT.u(q), 'lc-n'); c(RT.mp(RT.mape(o)), 'lc-n'); };
-const rtF1 = (tr, o, nom, cv) => { const c = (t, k, st) => { const td = document.createElement('td'); if (k) td.className = k; td.textContent = t; if (st) td.style.color = st; tr.append(td); return td; };
-const p = RT.pct(o), fa = Math.round(o.fc - o.real); c(nom, 'lc-ref'); c(RT.u(o.fc), 'lc-n'); c(RT.u(o.real), 'lc-n'); c(RT.pt(p), 'lc-n', RT.col(p));
-c(fa > 0 ? RT.u(fa) : 'Cumplido', 'lc-n', fa > 0 ? 'var(--dm-crit)' : 'var(--dm-ok)'); c(RT.u(o.kg + o.kgFuera), 'lc-n'); rtCv(tr, o, cv, c); };
+// 9-dic-2026 (pedido del usuario): columna "Deberíamos ir" después de Forecast; la última columna (MAPE) = real ÷ deberíamos ir.
+const rtVs = (o, q, c) => { const v = q > 0 ? o.real / q : null; c(RT.mp(v), 'lc-n', v == null ? null : RT.col(v)); };
+const rtF1 = (tr, o, nom, q) => { const c = (t, k, st) => { const td = document.createElement('td'); if (k) td.className = k; td.textContent = t; if (st) td.style.color = st; tr.append(td); return td; };
+const p = RT.pct(o), fa = Math.round(o.fc - o.real); c(nom, 'lc-ref'); c(RT.u(o.fc), 'lc-n'); c(q == null ? '—' : RT.u(q), 'lc-n'); c(RT.u(o.real), 'lc-n'); c(RT.pt(p), 'lc-n', RT.col(p));
+c(fa > 0 ? RT.u(fa) : 'Cumplido', 'lc-n', fa > 0 ? 'var(--dm-crit)' : 'var(--dm-ok)'); c(RT.u(o.kg + o.kgFuera), 'lc-n'); rtVs(o, q, c); };
 const rtF2 = (tr, o, pre, R, cv) => { const c = (t, k, st) => { const td = document.createElement('td'); if (k) td.className = k; td.textContent = t; if (st) td.style.color = st; tr.append(td); return td; };
-pre(c); const p = RT.pct(o), fa = Math.round(o.fc - o.real); c(RT.u(o.fc), 'lc-n'); c(RT.u(o.real), 'lc-n'); c(RT.pt(p), 'lc-n', RT.col(p));
-c(o.fc > 0 ? (fa > 0 ? RT.u(fa) : 'Cumplido') : '—', 'lc-n', o.fc > 0 ? (fa > 0 ? 'var(--dm-crit)' : 'var(--dm-ok)') : null); if (cv) { const q = rtQ(R || o.v || [], RT.sel().mes); c(q == null ? '—' : RT.u(q), 'lc-n'); } else c(RT.u(o.kg + o.kgFuera), 'lc-n'); c(RT.mp(RT.mape(o)), 'lc-n'); };
+pre(c); const p = RT.pct(o), fa = Math.round(o.fc - o.real), q = cv ? rtQ(R || o.v || [], RT.sel().mes) : null; c(RT.u(o.fc), 'lc-n'); if (cv) c(q == null ? '—' : RT.u(q), 'lc-n'); c(RT.u(o.real), 'lc-n'); c(RT.pt(p), 'lc-n', RT.col(p));
+c(o.fc > 0 ? (fa > 0 ? RT.u(fa) : 'Cumplido') : '—', 'lc-n', o.fc > 0 ? (fa > 0 ? 'var(--dm-crit)' : 'var(--dm-ok)') : null); if (cv) rtVs(o, q, c); else { c(RT.u(o.kg + o.kgFuera), 'lc-n'); c(RT.mp(RT.mape(o)), 'lc-n'); } };
 dash.draw('rt-t1', (tb) => { tb.replaceChildren(); const s = RT.sel(); if (!s) return;
 RT.grp(s.R, 'canal').filter((o) => o.fc > 0).forEach((o) => { const tr = document.createElement('tr'); tr.className = 'lc-row'; rtF1(tr, o, NS.nom(o.k), rtQ(s.R.filter((r) => r.canal === o.k), s.mes)); tb.append(tr); }); });
 // Total = todo lo facturado de la selección, igual que las tarjetas (incluye los kilos de canales sin forecast, que no se listan).
