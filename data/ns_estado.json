@@ -1,1 +1,18 @@
-{"archivo": "TCV JB.xlsx", "guardado": "2026-12-09", "ultimo_mes": "202612", "total_fact": 19959660.0, "total_ped": 21782017.0, "ns_total": 0.9163366275951396, "dinero": true, "validacion": "OK", "total_vf": 194858700421.17004, "total_vp": 216039663626.32, "nsv_total": 0.9019579884100065, "total_vpend": 21290085503.63, "nsva_excel": 0.9019579884100064, "referencias": true, "filas_ref": 11936, "sin_forecast": [{"mes": "202612", "ref": "295", "desc": "DEDITOS DE YUCA CON QUESO Y AREQUIPE 4U", "ped": 10.0, "fact": 0.0, "vf": 0.0, "vp": 97080.0}, {"mes": "202612", "ref": "9622", "desc": "AREPA DE MAÍZ CON QUESO Y CHIA 5U 350 G", "ped": 5.0, "fact": 5.0, "vf": 79220.0, "vp": 79220.0}, {"mes": "202612", "ref": "SE040009", "desc": "FLETE CXC", "ped": 393.0, "fact": 393.0, "vf": 583857.1, "vp": 583857.1}, {"mes": "202612", "ref": "USA013", "desc": "AREPA YUCA REPLETA 4U 400g CN", "ped": 36.0, "fact": 36.0, "vf": 778644.0, "vp": 778644.0}, {"mes": "202612", "ref": "USA021", "desc": "AREPA AQUENA SAL 8U 800g CN", "ped": 9.0, "fact": 9.0, "vf": 207567.0, "vp": 207567.0}, {"mes": "202612", "ref": "USA022", "desc": "AREPA YUCA 5U 350g CN", "ped": 5.0, "fact": 5.0, "vf": 103810.0, "vp": 103810.0}, {"mes": "202612", "ref": "USA024", "desc": "AREPA REPLETA 4U 400g CN", "ped": 4.0, "fact": 4.0, "vf": 71912.0, "vp": 71912.0}], "regla_sin_forecast": "Desde dic-2026 no se cuentan las referencias sin forecast en el mes"}
+{
+ "archivo": "TCV JB.xlsx",
+ "guardado": "2026-12-10",
+ "ultimo_mes": "202612",
+ "total_fact": 19976393.0,
+ "total_ped": 21802722.0,
+ "ns_total": 0.9162338996020772,
+ "dinero": true,
+ "validacion": "OK",
+ "total_vf": 195083895808.37,
+ "total_vp": 216325577007.12003,
+ "nsv_total": 0.901806889908118,
+ "total_vpend": 21350818466.37,
+ "nsva_excel": 0.9018068899081183,
+ "referencias": true,
+ "filas_ref": 11961,
+ "regla_sin_forecast": "Desde dic-2026 no se cuentan las referencias sin forecast en el mes"
+}
