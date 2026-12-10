@@ -470,8 +470,8 @@ padding: var(--cds-pad-xs) .4rem; border-bottom: 2px solid var(--dm-orange); whi
 <section class="dm-card dm-card-o iv-fam" id="fam-todas">
 <div class="pp-fam-head"><span class="pp-fam-name">Todas las referencias</span><input class="dm-select iv-q" type="search" placeholder="Buscar ref o producto" aria-label="Buscar referencia o producto"><span class="pp-fam-badge" data-draw="iv-todas-n" data-source="puntos">—</span></div>
 <div class="lc-box iv-todas-box"><table class="lc-table" data-source="puntos">
-<colgroup><col style="width:5%"><col style="width:8%"><col><col style="width:7%"><col style="width:7%"><col style="width:7%"><col style="width:7%"><col style="width:10%"><col style="width:12%"></colgroup>
-<thead><tr><th></th><th>Ref</th><th>Producto</th><th class="lc-c">ABC</th><th class="lc-n" title="Ciudades críticas">Ciu. crít.</th><th class="lc-n">Días mín.</th><th class="lc-n">Días red</th><th class="lc-n">Inv+tr</th><th class="lc-n">Dem/día</th></tr></thead>
+<colgroup><col style="width:4%"><col style="width:6%"><col style="width:28%"><col style="width:6%"><col style="width:7%"><col style="width:11%"><col style="width:9.5%"><col style="width:9.5%"><col style="width:9.5%"><col style="width:9.5%"></colgroup>
+<thead><tr><th></th><th>Ref</th><th>Producto</th><th class="lc-c">ABC</th><th class="lc-n" title="Ciudades críticas">Ciu. crít.</th><th class="lc-n">Días de inventario</th><th class="lc-n">Inventario</th><th class="lc-n">Tránsito</th><th class="lc-n">Total</th><th class="lc-n">Dem/día</th></tr></thead>
 <tbody data-draw="iv-todas"></tbody></table></div>
 </section>
 </div>
@@ -1271,9 +1271,9 @@ dash.draw('t-' + fam, drawTop);
 const ivTodas = () => { const t = DM.rowsCorte(); if (!t) return []; const ORD = { A: 0, B: 1, C: 2 }, INF = 1e9;
 return d3.rollups(t.filter((r) => r.estado && r.dem > 0), (v) => { const cd = v.filter((r) => r.dem > 0), dem = d3.sum(cd, (r) => r.dem);
 return { fam: v[0].fam, ref: v[0].ref, desc: v[0].desc, abc: v[0].abc, n: v.filter((r) => r.estado === 'CRITICO').length, dias: cd.length ? d3.min(cd, (r) => r.dias) : null,
-red: dem > 0 ? d3.sum(cd, (r) => r.inv) / dem : null, inv: d3.sum(v, (r) => r.inv), dem: d3.sum(v, (r) => r.dem),
+red: dem > 0 ? d3.sum(cd, (r) => r.inv) / dem : null, ex: d3.sum(v, (r) => r.ex), tr: d3.sum(v, (r) => r.tr), inv: d3.sum(v, (r) => r.inv), dem: d3.sum(v, (r) => r.dem),
 ciudades: v.slice().sort((a, b) => (a.dem > 0 ? a.dias : INF) - (b.dem > 0 ? b.dias : INF) || b.dem - a.dem) }; }, (r) => r.fam + '|' + r.ref).map(([, o]) => o)
-.sort((a, b) => (ORD[a.abc] ?? 3) - (ORD[b.abc] ?? 3) || (a.dias ?? INF) - (b.dias ?? INF) || b.dem - a.dem); };
+.sort((a, b) => (ORD[a.abc] ?? 3) - (ORD[b.abc] ?? 3) || (a.red ?? INF) - (b.red ?? INF) || b.dem - a.dem); };
 dash.draw('iv-todas-n', (el) => { const v = ivTq(ivTodas()); el.textContent = v.length + ' referencias · ' + v.filter((r) => r.n > 0).length + ' con críticos'; });
 const dTxt = (d) => (d == null ? 'Sin dem.' : DM.f1.format(d)), dCls = (d) => 'lc-n' + (d != null && d < DM.LIM_CRIT ? ' dm-days' : '');
 const drawTodas = (tb) => {
@@ -1281,18 +1281,18 @@ tb.replaceChildren(); let prev = null;
 ivTq(ivTodas()).forEach((r) => {
 const key = 'todas|' + r.fam + '|' + r.ref, open = window.IVopen.has(key);
 const tr = document.createElement('tr'); tr.className = 'lc-row';
-if (prev !== r.abc) { const g = document.createElement('tr'); g.className = 'lc-group'; const td = document.createElement('td'); td.colSpan = 9; td.textContent = 'TIPO ' + (r.abc || '—'); g.append(td); tb.append(g); prev = r.abc; }
+if (prev !== r.abc) { const g = document.createElement('tr'); g.className = 'lc-group'; const td = document.createElement('td'); td.colSpan = 10; td.textContent = 'TIPO ' + (r.abc || '—'); g.append(td); tb.append(g); prev = r.abc; }
 const c = (txt, cls) => { const td = document.createElement('td'); if (cls) td.className = cls; td.textContent = txt; tr.append(td); return td; };
 const b = c('', 'lc-c'); const btn = document.createElement('button'); btn.type = 'button'; btn.className = 'iv-exp'; btn.textContent = open ? '−' : '+';
 btn.setAttribute('aria-label', (open ? 'Ocultar' : 'Ver') + ' ciudades críticas de ' + r.ref); btn.setAttribute('aria-expanded', open ? 'true' : 'false');
 btn.addEventListener('click', () => { if (window.IVopen.has(key)) window.IVopen.delete(key); else window.IVopen.add(key); drawTodas(tb); }); b.append(btn);
 c(r.ref, 'lc-ref'); const d = c(r.desc); d.title = r.desc;
 const a = c('', 'lc-c'); const pill = document.createElement('span'); pill.className = 'dm-abc dm-abc-' + r.abc; pill.textContent = r.abc; a.append(pill);
-c(r.n ? DM.f0.format(r.n) : '—', 'lc-n'); c(dTxt(r.dias), dCls(r.dias)); c(dTxt(r.red), dCls(r.red)); c(DM.f0.format(r.inv), 'lc-n'); c(DM.f1.format(r.dem), 'lc-n');
+c(r.n ? DM.f0.format(r.n) : '—', 'lc-n'); c(dTxt(r.red), dCls(r.red)); c(DM.f0.format(r.ex), 'lc-n'); c(DM.f0.format(r.tr), 'lc-n'); c(DM.f0.format(r.inv), 'lc-n'); c(DM.f1.format(r.dem), 'lc-n');
 tb.append(tr);
 if (open) r.ciudades.forEach((x) => { const ch = document.createElement('tr'); ch.className = 'iv-child';
 const cc = (txt, cls, span) => { const td = document.createElement('td'); if (cls) td.className = cls; if (span) td.colSpan = span; td.textContent = txt; ch.append(td); };
-cc(''); cc(DM.NAME[x.ciudad] || x.ciudad, 'iv-city', 3); cc(x.estado === 'CRITICO' ? 'Sí' : '', 'lc-n dm-days'); const dd = x.dem > 0 ? x.dias : null; cc(dTxt(dd), dCls(dd)); cc(''); cc(DM.f0.format(x.inv), 'lc-n'); cc(DM.f1.format(x.dem), 'lc-n'); tb.append(ch); });
+cc(''); cc(DM.NAME[x.ciudad] || x.ciudad, 'iv-city', 3); cc(x.estado === 'CRITICO' ? 'Sí' : '', 'lc-n dm-days'); const dd = x.dem > 0 ? x.dias : null; cc(dTxt(dd), dCls(dd)); cc(DM.f0.format(x.ex), 'lc-n'); cc(DM.f0.format(x.tr), 'lc-n'); cc(DM.f0.format(x.inv), 'lc-n'); cc(DM.f1.format(x.dem), 'lc-n'); tb.append(ch); });
 });
 };
 dash.draw('iv-todas', drawTodas);
@@ -3070,6 +3070,6 @@ DM.showTip(tip, el, x0(m) + x0.bandwidth() / 2, 40, [GL.MC[m - 1].toUpperCase(),
 </script>
 
 </div>
-<p class="web-foot">Versión web del tablero. Datos actualizados: 10/12/2026 08:01 AM.</p>
+<p class="web-foot">Versión web del tablero. Datos actualizados: 10/12/2026 12:10 PM.</p>
 </body>
 </html>
