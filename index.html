@@ -470,8 +470,8 @@ padding: var(--cds-pad-xs) .4rem; border-bottom: 2px solid var(--dm-orange); whi
 <section class="dm-card dm-card-o iv-fam" id="fam-todas">
 <div class="pp-fam-head"><span class="pp-fam-name">Todas las referencias</span><input class="dm-select iv-q" type="search" placeholder="Buscar ref o producto" aria-label="Buscar referencia o producto"><span class="pp-fam-badge" data-draw="iv-todas-n" data-source="puntos">—</span></div>
 <div class="lc-box iv-todas-box"><table class="lc-table" data-source="puntos">
-<colgroup><col style="width:4%"><col style="width:6%"><col style="width:28%"><col style="width:6%"><col style="width:7%"><col style="width:11%"><col style="width:9.5%"><col style="width:9.5%"><col style="width:9.5%"><col style="width:9.5%"></colgroup>
-<thead><tr><th></th><th>Ref</th><th>Producto</th><th class="lc-c">ABC</th><th class="lc-n" title="Ciudades críticas">Ciu. crít.</th><th class="lc-n">Días de inventario</th><th class="lc-n">Inventario</th><th class="lc-n">Tránsito</th><th class="lc-n">Total</th><th class="lc-n">Dem/día</th></tr></thead>
+<colgroup><col style="width:4%"><col style="width:8.5%"><col style="width:28%"><col style="width:5%"><col style="width:7%"><col style="width:9.5%"><col style="width:9.5%"><col style="width:9.5%"><col style="width:9.5%"><col style="width:9.5%"></colgroup>
+<thead><tr><th></th><th>Referencia</th><th>Producto</th><th class="lc-c">ABC</th><th class="lc-n">Ciudades críticas</th><th class="lc-n">Días de inventario</th><th class="lc-n">Inventario</th><th class="lc-n">Tránsito</th><th class="lc-n">Total</th><th class="lc-n">Demanda diaria</th></tr></thead>
 <tbody data-draw="iv-todas"></tbody></table></div>
 </section>
 </div>
@@ -2868,6 +2868,9 @@ w.append(p, bar, t); cell.append(w); td(AL.mill(r.costo), 'lc-n'); tb.append(tr)
 
 /* 9-dic-2026: tablas por canal y por cliente con los números centrados (pedido del usuario). */
 :is(#rt-t1, #rt-t2) .lc-table .lc-n { text-align: center; }
+
+/* 10-dic-2026: Inventarios · Todas las referencias con los números y títulos centrados (pedido del usuario). */
+#fam-todas .lc-table .lc-n, #fam-todas .lc-table th.lc-c { text-align: center; }
 </style>
 <script>
 // Tablero Supply Chain Don Maíz · subpestaña Ritmo de venta (Nivel de servicio). Forecast del mes vs cantidad facturada (dataset ritmo).
@@ -3070,6 +3073,6 @@ DM.showTip(tip, el, x0(m) + x0.bandwidth() / 2, 40, [GL.MC[m - 1].toUpperCase(),
 </script>
 
 </div>
-<p class="web-foot">Versión web del tablero. Datos actualizados: 10/12/2026 12:10 PM.</p>
+<p class="web-foot">Versión web del tablero. Datos actualizados: 10/12/2026 12:22 PM.</p>
 </body>
 </html>

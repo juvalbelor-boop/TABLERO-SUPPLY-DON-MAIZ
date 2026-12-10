@@ -78,3 +78,6 @@
 
 /* 9-dic-2026: tablas por canal y por cliente con los números centrados (pedido del usuario). */
 :is(#rt-t1, #rt-t2) .lc-table .lc-n { text-align: center; }
+
+/* 10-dic-2026: Inventarios · Todas las referencias con los números y títulos centrados (pedido del usuario). */
+#fam-todas .lc-table .lc-n, #fam-todas .lc-table th.lc-c { text-align: center; }
