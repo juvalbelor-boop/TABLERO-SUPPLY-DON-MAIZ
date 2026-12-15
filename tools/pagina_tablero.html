@@ -1234,10 +1234,14 @@ otifProm: pl.length ? sum(pl, (r) => r.otif) / pl.length : null, cumplen: pl.len
 };
 const refsH = (s) => (s.horno ? new Set(P().filter((r) => r.s === s.w && r.horno === s.horno).map((r) => r.ref)) : null);
 const okOri = (s, ref) => !s.ori || (esExp(ref) ? 'exp' : 'nal') === s.ori;
-const mpsTot = (s) => { const h = refsH(s); return sum(M().filter((r) => r.s === s.w && (!s.cat || r.cat === s.cat) && (!h || h.has(r.ref)) && okOri(s, r.ref)), (r) => (s.kg ? r.mpsk : r.mps)); };
+// MPS de 2 semanas (usuario, 15-dic-2026): el MPS del 30-nov cubre 30-nov a 13-dic; en esas dos semanas el MPS se mide contra lo real de las dos.
+const GRUPO = { '2026-11-30': ['2026-11-30', '2026-12-07'], '2026-12-07': ['2026-11-30', '2026-12-07'] };
+const semM = (w) => (GRUPO[w] ? GRUPO[w][0] : w), semsP = (w) => GRUPO[w] || [w], grupo = (w) => !!GRUPO[w];
+const realMps = (s) => sum(semsP(s.w).flatMap((w) => rows({ ...s, w, dia: '' }, false)), (r) => r.real);
+const mpsTot = (s) => { const h = refsH(s); return sum(M().filter((r) => r.s === semM(s.w) && (!s.cat || r.cat === s.cat) && (!h || h.has(r.ref)) && okOri(s, r.ref)), (r) => (s.kg ? r.mpsk : r.mps)); };
 const faltaMps = (s) => {
-const real = new Map(), h = refsH(s); P().filter((r) => r.s === s.w && (!s.horno || r.horno === s.horno) && okOri(s, r.ref)).forEach((r) => real.set(r.ref, (real.get(r.ref) || 0) + (s.kg ? r.realk : r.real)));
-return sum(M().filter((r) => r.s === s.w && (!s.cat || r.cat === s.cat) && (!h || h.has(r.ref)) && okOri(s, r.ref)), (r) => Math.max(0, (s.kg ? r.mpsk : r.mps) - (real.get(r.ref) || 0)));
+const real = new Map(), h = refsH(s); P().filter((r) => semsP(s.w).includes(r.s) && (!s.horno || r.horno === s.horno) && okOri(s, r.ref)).forEach((r) => real.set(r.ref, (real.get(r.ref) || 0) + (s.kg ? r.realk : r.real)));
+return sum(M().filter((r) => r.s === semM(s.w) && (!s.cat || r.cat === s.cat) && (!h || h.has(r.ref)) && okOri(s, r.ref)), (r) => Math.max(0, (s.kg ? r.mpsk : r.mps) - (real.get(r.ref) || 0)));
 };
 const domTarde = (w) => addDays(w, 6);
 const porDia = (s) => { const dt = domTarde(s.w); const out = DIAS.map((dia, i) => {
@@ -1261,7 +1265,7 @@ const tendencia = () => weeks().slice(0, 8).reverse().map((w) => {
 const t = tot(P().filter((r) => r.s === w)); const m = sum(M().filter((r) => r.s === w), (r) => r.mps);
 return { w, mps: m, ...t, cumplMps: m ? t.real / m : null, cumplProg: t.prog ? t.rc / t.prog : null, cerrada: cerrada(w) };
 });
-return { DIAS, SEGS, META, ok, est, weeks, sel, cerrada, addDays, domTarde, rows, tot, mpsTot, faltaMps, porDia, porHorno, porSeg, topMps, topOtif, tendencia };
+return { DIAS, SEGS, META, ok, est, weeks, sel, cerrada, addDays, domTarde, rows, tot, mpsTot, faltaMps, realMps, grupo, semsP, porDia, porHorno, porSeg, topMps, topOtif, tendencia };
 })();
 </script>
 
@@ -1385,7 +1389,7 @@ const mpsT = () => (MO.ok() ? MO.tot(MO.rows(MO.sel('mps_'))) : null);
 const kpi = (name, fn) => dash.draw(name, (el) => { el.textContent = MO.ok() ? fn() : '—'; });
 const U = () => (MO.sel('mps_').kg ? ' kg' : ' paq');
 dash.draw('mps-uni', (el) => { el.textContent = MO.sel('mps_').kg ? 'kilos' : 'paquetes'; });
-kpi('mk-mps', () => { const s = MO.sel('mps_'); return s.dia ? 'Solo semanal' : DM.f0.format(MO.mpsTot(s)) + U(); });
+kpi('mk-mps', () => { const s = MO.sel('mps_'); return s.dia ? 'Solo semanal' : DM.f0.format(MO.mpsTot(s)) + U() + (MO.grupo(s.w) ? ' (2 semanas)' : ''); });
 kpi('mk-prog', () => DM.f0.format(mpsT().prog) + U());
 kpi('mk-real', () => DM.f0.format(mpsT().real) + U());
 kpi('mk-falt', () => DM.f0.format(mpsT().falt) + U());
@@ -1394,21 +1398,21 @@ if (!MO.ok()) { DM.fail(el, dash.data('produccion').status); return; }
 const s = MO.sel('mps_'), m = MO.mpsTot(s), t = mpsT();
 if (s.dia) { MOG.gauge(el, null, { na: true, tag: 'El MPS es semanal', label: 'Cumplimiento MPS', limpio: true }); return; }
 if (!m) { MOG.gauge(el, null, { na: true, tag: 'MPS de esta semana sin cargar', label: 'Cumplimiento MPS', limpio: true }); return; }
-MOG.gauge(el, m ? t.real / m : null, { tag: MO.cerrada(s.w) ? 'Real ÷ MPS' : 'Avance parcial', label: 'Cumplimiento MPS', limpio: true });
+const ws = MO.semsP(s.w); MOG.gauge(el, m ? MO.realMps(s) / m : null, { tag: (MO.cerrada(ws[ws.length - 1]) ? 'Real ÷ MPS' : 'Avance parcial') + (MO.grupo(s.w) ? ' · 30-nov a 13-dic' : ''), label: 'Cumplimiento MPS', limpio: true });
 });
 dash.draw('g-prog', (el) => {
 if (!MO.ok()) { DM.fail(el, dash.data('produccion').status); return; }
 const t = mpsT(); MOG.gauge(el, t.prog ? t.rc / t.prog : null, { tag: 'Real ÷ programado', label: 'Cumplimiento programado', limpio: true });
 });
 kpi('gb-mps', () => { const s = MO.sel('mps_'); return s.dia ? '—' : MO.mpsTot(s) ? DM.f0.format(MO.mpsTot(s)) + U() : 'sin cargar'; });
-kpi('gb-real', () => DM.f0.format(mpsT().real) + U());
+kpi('gb-real', () => { const s = MO.sel('mps_'); return DM.f0.format(MO.grupo(s.w) && !s.dia ? MO.realMps(s) : mpsT().real) + U(); });
 kpi('gb-prog', () => DM.f0.format(mpsT().prog) + U());
 kpi('gb-real2', () => DM.f0.format(mpsT().rc) + U());
 kpi('gb-faltamps', () => { const s = MO.sel('mps_'); return s.dia || !MO.mpsTot(s) ? '—' : DM.f0.format(MO.faltaMps(s)) + U(); });
 kpi('g-brecha', () => {
 const s = MO.sel('mps_'), m = MO.mpsTot(s), t = mpsT();
 if (s.dia || !m || !t.prog) return '—';
-return Math.abs(Math.round((t.real / m) * 100) - Math.round((t.rc / t.prog) * 100)) + ' puntos';
+return Math.abs(Math.round((MO.realMps(s) / m) * 100) - Math.round((t.rc / t.prog) * 100)) + ' puntos';
 });
 const DIA_C = { Domingo: 'Dom', Lunes: 'Lun', Martes: 'Mar', 'Miércoles': 'Mié', Jueves: 'Jue', Viernes: 'Vie', 'Sábado': 'Sáb' };
 const diaItems = (pre, campo) => MO.porDia(MO.sel(pre)).map((d) => ({
