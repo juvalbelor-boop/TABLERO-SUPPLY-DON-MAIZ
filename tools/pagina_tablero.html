@@ -436,18 +436,14 @@ padding: var(--cds-pad-xs) .4rem; border-bottom: 2px solid var(--dm-orange); whi
 </section>
 </div>
 
-<section class="dm-card" id="lista-criticos">
-<div class="lc-head">
-<div><h2 class="dm-h2">Referencias críticas</h2><p class="dm-note">Puntos bodega-referencia con menos de 3 días. Agrupados por tipo ABC; dentro de cada tipo, los de mayor demanda primero.</p></div>
-<div class="lc-chips" data-draw="r-lista-chips" data-source="puntos"></div>
-</div>
-<div class="lc-box">
-<table class="lc-table" data-source="puntos">
-<colgroup><col style="width:11%"><col style="width:7%"><col><col style="width:6%"><col style="width:10%"><col style="width:10%"><col style="width:17%"></colgroup>
-<thead><tr><th>Ciudad</th><th>Ref</th><th>Producto</th><th class="lc-c">ABC</th><th class="lc-n">Inv + tránsito</th><th class="lc-n">Demanda / día</th><th>Días de inventario</th></tr></thead>
-<tbody data-draw="r-lista"></tbody>
-</table>
-</div>
+<section class="dm-card dm-card-o" id="alertas">
+<div class="pp-fam-head"><span class="pp-fam-name">Alertas de críticos y agotados <span class="al-corte" data-draw="al-corte" data-source="puntos">—</span></span><span class="pp-fam-badge" data-draw="al-n" data-source="puntos agotados">—</span></div>
+<div class="dm-tiles al-tiles" data-draw="al-kpis" data-source="puntos agotados"></div>
+<div class="al-bar" data-draw="al-fil" data-source="puntos agotados"></div>
+<div class="lc-box al-box"><table class="lc-table">
+<colgroup><col style="width:6%"><col style="width:7.5%"><col style="width:19.5%"><col style="width:4%"><col style="width:8%"><col style="width:7%"><col style="width:8%"><col style="width:7%"><col style="width:8%"><col style="width:6%"><col style="width:7%"><col style="width:12%"></colgroup>
+<thead><tr><th class="lc-c">Nivel</th><th>Referencia</th><th>Producto</th><th class="lc-c">ABC</th><th>Ciudad</th><th class="lc-n">Días de inventario</th><th class="lc-n">Corte anterior</th><th class="lc-n">En alerta desde</th><th class="lc-n">Agotado del mes</th><th class="lc-n">Sopó (días)</th><th class="lc-n">Faltan para 5 días</th><th>Acción</th></tr></thead>
+<tbody data-draw="al-tabla" data-source="puntos agotados"></tbody></table></div>
 </section>
 </section>
 

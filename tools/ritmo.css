@@ -81,3 +81,30 @@
 
 /* 10-dic-2026: Inventarios · Todas las referencias con los números y títulos centrados (pedido del usuario). */
 #fam-todas .lc-table .lc-n, #fam-todas .lc-table th.lc-c { text-align: center; }
+
+/* 15-dic-2026: Planeación · Alertas de críticos */
+#alertas .al-tiles { grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr)); }
+#alertas .al-tile { text-align: left; font: inherit; cursor: pointer; }
+#alertas .al-tile:disabled { cursor: default; }
+#alertas .al-tile.al-p1 { border-left-color: var(--dm-crit); }
+#alertas .al-tile.al-p2 { border-left-color: #F26B21; }
+#alertas .al-tile.al-p3 { border-left-color: #E8B100; }
+#alertas .al-tile.al-vigilar { border-left-color: #9AA0B4; }
+#alertas .al-tile.al-on { outline: 2px solid var(--dm-green); }
+#alertas .al-bar { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: flex-end; margin: 4px 0 12px; }
+#alertas .al-f { display: flex; flex-direction: column; gap: 2px; font-size: 11px; font-weight: 600; color: var(--color-fg-muted); }
+#alertas .al-sel { min-width: 10rem; }
+#alertas .al-q { margin-left: auto; width: 16rem; max-width: 100%; }
+#alertas .al-badge { display: inline-block; min-width: 3.2rem; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 700; color: #FFFFFF; text-align: center; }
+#alertas .al-badge.al-p1 { background: var(--dm-crit); }
+#alertas .al-badge.al-p2 { background: #F26B21; }
+#alertas .al-badge.al-p3 { background: #E8B100; color: #1A1A1A; }
+#alertas .al-badge.al-vigilar { background: #E3E5EE; color: #3A3F55; }
+#alertas .al-acc { font-weight: 700; }
+#alertas .al-acc-p { color: var(--dm-crit); }
+#alertas .al-acc-t { color: var(--dm-green); }
+#alertas .lc-table .lc-n, #alertas .lc-table th.lc-c, #alertas .lc-table th.lc-n { text-align: center; }
+#alertas .al-box { max-height: 640px; overflow: auto; }
+#alertas .al-corte { font-size: 13px; font-weight: 500; color: var(--color-fg-muted); margin-left: 6px; }
+#alertas .al-tiles { margin: 10px 0 4px; }
+#alertas .al-box .lc-table { min-width: 1100px; }

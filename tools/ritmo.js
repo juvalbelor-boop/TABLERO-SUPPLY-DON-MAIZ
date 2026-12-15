@@ -195,3 +195,89 @@ const L = (r, an) => (r ? [an + ': ' + gvPct(r.pct), '   Gasto ' + GL.mill(r.gas
 DM.showTip(tip, el, x0(m) + x0.bandwidth() / 2, 40, [GL.MC[m - 1].toUpperCase(), ...L(a, G.a1), ...L(b, G.a0), ...(a && b ? ['Diferencia: ' + gvPp(a.pct - b.pct)] : [])]); })
 .on('mouseleave', () => { tip.hidden = true; });
 });
+
+// ===== Planeación · Alertas de críticos (15-dic-2026, pedido del usuario) =====
+// Va en Inventario → Data, en lugar de la tabla de referencias críticas (pedido del usuario, 15-dic). Sigue el corte, la categoría y los filtros de ciudad, bodega y segmento de Inventario.
+// Por bodega y referencia: días = (existencia + tránsito) ÷ demanda diaria, igual que Inventarios.
+// P1 Urgente = A o B, menos de 3 días y con agotado del mes en esa bodega; P2 = A con menos de 3 días; P3 = B o C con menos de 3 días; Vigilar = 3 a menos de 5 días.
+// Agotado del mes (dataset agotados, mes del corte): Cali se atiende desde Medellín (forecast de Cali en Medellín) y Planta va dentro de Sopó.
+// Acción: Sopó (bodega central) con 5 días o más de la referencia = Trasladar desde Sopó; entre 3 y 5 = Trasladar y producir (traslado parcial); menos de 3 = Producir.
+// Faltan = paquetes para llegar a 5 días en esa bodega. "En alerta desde" = primer corte seguido con menos de 3 días.
+window.AL = (() => {
+const META = 5, CRIT = 3, W = { A: 3, B: 2, C: 1 }, NIV = ['P1', 'P2', 'P3', 'Vigilar'];
+const NOMN = { P1: 'P1 · Urgente', P2: 'P2 · Crítico A', P3: 'P3 · Crítico B/C', Vigilar: 'Vigilar' };
+const AGB = { DEPT3: 'DEPT2', DEPT6: 'DEPT8' };
+let memo = null, memoK = null, memoS = null;
+const calc = () => {
+const pd = dash.data('puntos'), ag = dash.data('agotados'); if (pd.status !== 'ok') return null;
+const S = DM.sel(), sk = JSON.stringify(S);
+if (memo && memoK === pd.data && memoK2 === (ag.status === 'ok' ? ag.data : null) && memoS === sk) return memo;
+const P = pd.data.filter((r) => S.cat === 'Todas' || r.cat === S.cat), cs0 = [...new Set(P.map((r) => r.corte))].sort(), ic = cs0.includes(S.corte) ? cs0.indexOf(S.corte) : cs0.length - 1;
+const cs = cs0.slice(0, ic + 1), c = cs[cs.length - 1], c0 = cs[cs.length - 2];
+const vis = (r) => (!S.ciudades.length || S.ciudades.includes(r.ciudad)) && (!S.bods.length || S.bods.includes(r.bod)) && (!S.segs.length || S.segs.includes(r.seg));
+const mes = c.slice(0, 7).replace('-', ''), agm = new Map();
+if (ag.status === 'ok') ag.data.forEach((r) => { if (r.mes !== mes) return; const k = (AGB[r.bod] || r.bod) + '|' + r.ref; agm.set(k, (agm.get(k) || 0) + (r.v || 0)); });
+const byC = d3.group(P, (r) => r.corte), hoy = byC.get(c) || [], ant = new Map((byC.get(c0) || []).map((r) => [r.bod + '|' + r.ref, r]));
+const hist = cs.map((k) => new Map((byC.get(k) || []).map((r) => [r.bod + '|' + r.ref, r])));
+const sopo = new Map(hoy.filter((r) => r.bod === 'DEPT8').map((r) => [r.ref, r]));
+const out = [];
+hoy.forEach((r) => {
+if (!(r.dem > 0) || r.dias >= META || !vis(r)) return;
+const k = r.bod + '|' + r.ref, a = agm.get(k) || 0, ab = r.abc || 'C';
+const n = r.dias < CRIT ? (a > 0 && (ab === 'A' || ab === 'B') ? 'P1' : ab === 'A' ? 'P2' : 'P3') : 'Vigilar';
+let desde = null; if (r.dias < CRIT) { for (let i = cs.length - 1; i >= 0; i--) { const x = hist[i].get(k); if (x && x.dem > 0 && x.dias < CRIT) desde = cs[i]; else break; } }
+const s = sopo.get(r.ref), sd = s && s.dem > 0 ? s.dias : null, p = ant.get(k);
+const acc = r.bod === 'DEPT8' ? 'Producir' : sd == null || sd < CRIT ? 'Producir' : sd >= META ? 'Trasladar desde Sopó' : 'Trasladar y producir';
+out.push({ n, ref: r.ref, desc: r.desc, abc: ab, ciudad: r.ciudad, bod: r.bod, dias: r.dias, d0: p && p.dem > 0 ? p.dias : null, desde, ag: a, sd, acc,
+falta: Math.max(0, Math.ceil(META * r.dem - r.inv)), score: (W[ab] || 1) * (META - r.dias) * r.dem });
+});
+out.sort((x, y) => NIV.indexOf(x.n) - NIV.indexOf(y.n) || y.score - x.score);
+memo = { c, c0, mes, rows: out }; memoK = pd.data; memoS = sk; memoK2 = ag.status === 'ok' ? ag.data : null; return memo;
+};
+let memoK2 = null;
+const filt = () => { const m = calc(); if (!m) return null; const p = dash.params(), nz = (t) => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+const q = nz(p.al_q).trim(); return m.rows.filter((o) => (!p.al_n || o.n === p.al_n) && (!p.al_a || o.acc === p.al_a) && (!q || String(o.ref).toLowerCase().startsWith(q) || nz(o.desc).includes(q))); };
+return { calc, filt, NIV, NOMN, META, CRIT };
+})();
+dash.draw('al-corte', (el) => { const m = AL.calc(); el.textContent = m ? '· corte ' + DM.fDay(m.c) + (m.c0 ? ' vs. ' + DM.fDay(m.c0) : '') : '—'; });
+dash.draw('al-kpis', (el) => {
+const m = AL.calc(); el.replaceChildren(); if (!m) { DM.fail(el, dash.data('puntos').status); return; }
+const p = dash.params(), cnt = d3.rollup(m.rows, (v) => v.length, (o) => o.n);
+const t = (lab, val, cls, nivel) => { const d = document.createElement('button'); d.type = 'button'; d.className = 'dm-tile al-tile ' + (cls || '') + (nivel && p.al_n === nivel ? ' al-on' : '');
+const l = document.createElement('span'); l.className = 'dm-tile-l'; l.textContent = lab; const v = document.createElement('span'); v.className = 'dm-tile-v'; v.textContent = val; d.append(l, v);
+if (nivel) d.addEventListener('click', () => dash.setParams({ al_n: p.al_n === nivel ? null : nivel })); else d.disabled = true; el.append(d); };
+AL.NIV.forEach((k) => t(AL.NOMN[k], DM.f0.format(cnt.get(k) || 0), 'al-' + k.toLowerCase(), k));
+const crit = m.rows.filter((o) => o.n !== 'Vigilar');
+t('Agotado del mes en estas alertas', '$' + DM.f1.format(d3.sum(crit, (o) => o.ag) / 1e6) + ' mill.', 'al-neutro');
+t('Paquetes que faltan en ciudades para 5 días (P1 a P3)', DM.f0.format(d3.sum(crit.filter((o) => o.bod !== 'DEPT8'), (o) => o.falta)), 'al-neutro');
+});
+dash.draw('al-fil', (el) => {
+const m = AL.calc(); if (!m) return; const p = dash.params(); el.replaceChildren();
+const mk = (key, lab, opts) => { const w = document.createElement('label'); w.className = 'al-f'; const s = document.createElement('span'); s.textContent = lab;
+const sl = document.createElement('select'); sl.className = 'dm-select al-sel'; [['', 'Todas'], ...opts].forEach(([v, t]) => { const o = document.createElement('option'); o.value = v; o.textContent = t; if ((p[key] || '') === v) o.selected = true; sl.append(o); });
+sl.addEventListener('change', () => dash.setParams({ [key]: sl.value || null })); w.append(s, sl); el.append(w); };
+mk('al_n', 'Nivel', AL.NIV.map((k) => [k, AL.NOMN[k]]));
+mk('al_a', 'Acción', ['Producir', 'Trasladar desde Sopó', 'Trasladar y producir'].map((a) => [a, a]));
+const q = document.createElement('input'); q.type = 'search'; q.className = 'dm-select al-q'; q.placeholder = 'Buscar ref o producto'; q.setAttribute('aria-label', 'Buscar referencia o producto'); q.value = p.al_q || '';
+q.addEventListener('change', () => dash.setParams({ al_q: q.value.trim() || null })); el.append(q);
+});
+dash.draw('al-n', (el) => { const v = AL.filt(); el.textContent = v ? DM.f0.format(v.length) + ' alertas' : '—'; });
+dash.draw('al-tabla', (tb) => {
+const v = AL.filt(); tb.replaceChildren(); if (!v) return;
+const dTxt = (d) => (d == null ? '—' : DM.f1.format(d));
+const dCol = (d) => (d == null ? null : d < AL.CRIT ? 'var(--dm-crit)' : d < AL.META ? 'var(--dm-sob)' : 'var(--dm-ok)');
+v.forEach((o) => { const tr = document.createElement('tr'); tr.className = 'lc-row';
+const c = (t, k, st) => { const td = document.createElement('td'); if (k) td.className = k; td.textContent = t; if (st) td.style.color = st; tr.append(td); return td; };
+const b = document.createElement('span'); b.className = 'al-badge al-' + o.n.toLowerCase(); b.textContent = o.n === 'Vigilar' ? 'Vigilar' : o.n; const tdN = c('', 'lc-c'); tdN.append(b); tdN.title = AL.NOMN[o.n];
+c(o.ref, 'lc-ref'); c(o.desc).title = o.desc; c(o.abc, 'lc-c'); c(DM.NAME[o.ciudad] || o.ciudad, 'lc-city');
+c(dTxt(o.dias), 'lc-n', dCol(o.dias)).style.fontWeight = '700';
+const tend = o.d0 == null ? '' : o.dias > o.d0 + 0.05 ? ' ↑' : o.dias < o.d0 - 0.05 ? ' ↓' : ' =';
+c(o.d0 == null ? '—' : dTxt(o.d0) + tend, 'lc-n', o.d0 == null ? null : o.dias < o.d0 - 0.05 ? 'var(--dm-crit)' : o.dias > o.d0 + 0.05 ? 'var(--dm-ok)' : null);
+c(o.desde ? DM.fDay(o.desde) : '—', 'lc-n');
+c(o.ag > 0 ? '$' + DM.f1.format(o.ag / 1e6) + ' mill.' : '—', 'lc-n', o.ag > 0 ? 'var(--dm-crit)' : null);
+c(o.bod === 'DEPT8' ? '—' : dTxt(o.sd), 'lc-n', o.bod === 'DEPT8' ? null : dCol(o.sd));
+c(DM.f0.format(o.falta), 'lc-n');
+c(o.acc, 'al-acc' + (o.acc === 'Producir' ? ' al-acc-p' : ' al-acc-t'));
+tb.append(tr); });
+if (!v.length) { const tr = document.createElement('tr'); const td = document.createElement('td'); td.colSpan = 12; td.className = 'lc-c'; td.textContent = 'Sin alertas con estos filtros.'; tr.append(td); tb.append(tr); }
+});
