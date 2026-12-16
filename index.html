@@ -2906,7 +2906,10 @@ w.append(p, bar, t); cell.append(w); td(AL.mill(r.costo), 'lc-n'); tb.append(tr)
 // 27-nov-2026: filtros con buscador (canal, cliente, bodega, SKU), tablas por canal (con "Cómo vamos" = % de la cuota del canal acumulada hasta ayer),
 // por cliente (+ referencia y bodega) y por SKU (+ cliente y bodega).
 window.RT = (() => {
-const all = () => { const d = dash.data('ritmo'); return d.status === 'ok' && Array.isArray(d.data) ? d.data : null; };
+// 16-dic-2026 (pedido del usuario): el canal OTROS se une con ALTERNATIVOS en toda la subpestaña (canal y cliente).
+let allK = null, allV = null;
+const all = () => { const d = dash.data('ritmo'); if (!(d.status === 'ok' && Array.isArray(d.data))) return null; if (allK !== d.data) { allK = d.data;
+allV = d.data.map((r) => (r.canal === 'OTROS' ? { ...r, canal: 'ALTERNATIVOS', cli: r.cli === 'OTROS' ? 'ALTERNATIVOS' : r.cli } : r)); } return allV; };
 const V = () => { const a = all(); return a ? a.filter((r) => r.tipo !== 'c') : null; };
 const meses = () => [...new Set((V() || []).map((r) => r.mes))].sort();
 const norm = (s) => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
@@ -3011,8 +3014,34 @@ tile('Cumplimiento del mes', RT.pt(p), 'Desviación: ' + RT.sg(t.real - t.fc) + 
 tile('Total kilos facturados', RT.u(t.kg + t.kgFuera) + ' kg', 'Incluye ' + RT.u(t.kgFuera) + ' kg fuera del forecast'),
 tile('Total facturado', RT.mill(t.vf + t.vfFuera), 'Incluye ' + RT.mill(t.vfFuera) + ' fuera del forecast'));
 });
-dash.draw('rt-canal', (el) => { const s = RT.sel(); if (!s) { DM.fail(el, dash.data('ritmo').status); return; } const lg = el.closest('section') && el.closest('section').querySelector('.dm-legend'); if (lg && !lg.querySelector('.rt-sw-deb')) { const sp = document.createElement('span'), sw = document.createElement('span'); sw.className = 'dm-sw rt-sw-deb'; sw.style.cssText = 'background:rgba(12,20,145,0.07);border:1.5px dashed var(--dm-green);box-sizing:border-box'; sp.append(sw, 'Deberíamos ir a hoy'); lg.append(sp); }
-RT.bars(el, RT.grp(s.R, 'canal').filter((o) => o.fc > 0).map((o) => { const q = RT.como(s.mes, [o.k]); return { ...o, deb: q == null ? null : o.fc * q }; }), 'Forecast vs real por canal'); });
+// 16-dic-2026 (pedido del usuario, opción B aprobada): gráfica de avance por canal en barras horizontales. Pista gris = forecast del mes (total al final),
+// barra azul = real facturado (cantidad y % del forecast adentro), raya naranja = "Deberíamos ir a hoy" con su cantidad y % del forecast encima. Cada fila a su propia escala.
+const rtBala = (el, items) => { el.replaceChildren(); if (!items.length) return;
+const W = el.clientWidth, rh = 90, th = 40, by = 34, mt = 4, H = mt + items.length * rh, svg = d3.select(el).append('svg').attr('width', '100%').attr('viewBox', `0 0 ${W} ${H}`).attr('role', 'img').attr('aria-label', 'Avance por canal: forecast, real facturado y deberíamos ir a hoy');
+const tw = (t, fs, fw) => { const x = svg.append('text').style('font-size', fs + 'px').style('font-weight', fw).text(t); const w = x.node().getComputedTextLength(); x.remove(); return w; };
+const k = (v) => (v >= 1e4 ? DM.f0.format(Math.round(v / 1e3)) + ' k' : DM.f0.format(Math.round(v))), pc = (v) => DM.f0.format(Math.round(v * 100)) + ' %';
+const ml = Math.max(...items.map((d) => tw(NS.nom(d.k), 15, 800))) + 22, mr = Math.max(...items.map((d) => tw(k(d.fc), 13, 700))) + 18;
+items.forEach((d, i) => { const g = svg.append('g').attr('transform', `translate(0,${mt + i * rh})`), x = d3.scaleLinear([0, Math.max(d.fc, d.real) || 1], [ml, W - mr]), cy = by + th / 2, hd = d.deb != null && d.deb > 0;
+g.append('text').attr('x', ml - 14).attr('y', cy + 5).attr('text-anchor', 'end').style('font-size', '15px').style('font-weight', 800).style('fill', 'var(--color-fg)').text(NS.nom(d.k));
+g.append('rect').attr('x', ml).attr('y', by).attr('width', Math.max(0, x(d.fc) - ml)).attr('height', th).attr('rx', 8).style('fill', '#E6E7F2');
+g.append('text').attr('x', W - mr + 8).attr('y', cy + 5).style('font-size', '13px').style('font-weight', 700).style('fill', 'var(--color-fg-muted)').text(k(d.fc));
+const xr = x(d.real), w = xr - ml; if (d.real > 0) g.append('rect').attr('x', ml).attr('y', by).attr('width', Math.max(w, 3)).attr('height', th).attr('rx', 8).style('fill', 'var(--dm-green)');
+const p = d.fc > 0 ? d.real / d.fc : null, txt = k(d.real) + (p == null ? '' : ' · ' + pc(p)), xd = hd ? x(d.deb) : null;
+if (w >= tw(txt, 14, 800) + 24) g.append('text').attr('x', ml + 12).attr('y', cy + 5).style('font-size', '14px').style('font-weight', 800).style('fill', '#fff').text(txt);
+else g.append('text').attr('x', Math.max(xr, xd || 0) + 10).attr('y', cy + 5).style('font-size', '14px').style('font-weight', 800).style('fill', 'var(--dm-green)').text(txt);
+if (hd) { g.append('line').attr('x1', xd).attr('x2', xd).attr('y1', by - 6).attr('y2', by + th + 5).style('stroke', 'var(--dm-orange-2)').style('stroke-width', 4).style('stroke-linecap', 'round');
+const lt = k(d.deb) + ' · ' + pc(d.deb / d.fc), lw = tw(lt, 12, 800) + 18, lx = Math.min(Math.max(xd - lw / 2, ml), W - mr - lw);
+g.append('rect').attr('x', lx).attr('y', by - 29).attr('width', lw).attr('height', 19).attr('rx', 9.5).style('fill', 'var(--dm-orange-2)');
+g.append('text').attr('x', lx + lw / 2).attr('y', by - 15.5).attr('text-anchor', 'middle').style('font-size', '12px').style('font-weight', 800).style('fill', '#fff').text(lt); } });
+const tip = DM.tipFor(el);
+svg.append('g').selectAll('rect').data(items).join('rect').attr('x', 0).attr('width', W).attr('y', (d, i) => mt + i * rh).attr('height', rh).attr('fill', 'transparent')
+.on('mousemove', (e, d) => { const i = items.indexOf(d); DM.showTip(tip, el, W / 2, mt + i * rh + 10, [NS.nom(d.k), 'Forecast: ' + RT.u(d.fc), ...(d.deb != null ? ['Deberíamos ir a hoy: ' + RT.u(d.deb)] : []), 'Real: ' + RT.u(d.real), 'Cumplimiento: ' + RT.pt(RT.pct(d)), ...(d.deb > 0 ? ['Real vs. deberíamos ir: ' + RT.pt(d.real / d.deb)] : [])]); })
+.on('mouseleave', () => { tip.hidden = true; }); };
+dash.draw('rt-canal', (el) => { const s = RT.sel(); if (!s) { DM.fail(el, dash.data('ritmo').status); return; }
+const lg = el.closest('section') && el.closest('section').querySelector('.dm-legend'); if (lg && !lg.dataset.bala) { lg.dataset.bala = '1';
+const it = (st, t) => { const sp = document.createElement('span'), sw = document.createElement('span'); sw.className = 'dm-sw'; sw.style.cssText = st; sp.append(sw, t); return sp; };
+lg.replaceChildren(it('background:#E6E7F2', 'Forecast del mes'), it('background:var(--dm-green)', 'Real facturado · % del forecast'), it('background:var(--dm-orange-2);width:4px;height:.95rem;vertical-align:-3px', 'Deberíamos ir a hoy · % del forecast')); }
+rtBala(el, RT.grp(s.R, 'canal').filter((o) => o.fc > 0).map((o) => { const q = RT.como(s.mes, [o.k]); return { ...o, deb: q == null ? null : o.fc * q }; })); });
 // Tabla 1 · por canal, con "Cómo vamos" en paquetes (9-dic-2026, pedido del usuario): forecast × % de la cuota del canal acumulada hasta ayer.
 // rtQ suma por canal: Σ forecast del canal × cómo vamos del canal; canales sin cuota no suman (si ninguno tiene, '—').
 const rtQ = (R, mes) => { let t = 0, ok = false; d3.rollups(R, (v) => d3.sum(v, (r) => r.fc), (r) => r.canal).forEach(([k, f]) => { const p = RT.como(mes, [k]); if (p != null) { t += f * p; ok = true; } }); return ok ? t : null; };
@@ -3208,6 +3237,6 @@ if (!v.length) { const tr = document.createElement('tr'); const td = document.cr
 </script>
 
 </div>
-<p class="web-foot">Versión web del tablero. Datos actualizados: 16/12/2026 10:07 AM.</p>
+<p class="web-foot">Versión web del tablero. Datos actualizados: 16/12/2026 10:26 AM.</p>
 </body>
 </html>
