@@ -38,7 +38,7 @@ const bars = (el, items, label) => {
 el.replaceChildren(); if (!items.length) return;
 // Barras agrupadas: forecast (naranja) y real (azul), puntas redondeadas, 2 px entre barras, valor encima de cada barra y el % de cumplimiento en una etiqueta de color.
 const W = el.clientWidth, H = 360, ml = 56, mt = 46, svg = d3.select(el).append('svg').attr('width', '100%').attr('viewBox', `0 0 ${W} ${H}`).attr('role', 'img').attr('aria-label', label);
-const x0 = d3.scaleBand(items.map((d) => d.k), [ml, W - 8]).paddingInner(0.3).paddingOuter(0.12), x1 = d3.scaleBand(['fc', 'real'], [0, x0.bandwidth()]).paddingInner(0.04);
+const tres = items.some((d) => d.deb != null), x0 = d3.scaleBand(items.map((d) => d.k), [ml, W - 8]).paddingInner(tres ? 0.18 : 0.3).paddingOuter(tres ? 0.05 : 0.12), x1 = d3.scaleBand(tres ? ['fc', 'deb', 'real'] : ['fc', 'real'], [0, x0.bandwidth()]).paddingInner(tres ? 0.05 : 0.04);
 const rot = Math.max(...items.map((d) => DM.textW(svg, NS.nom(d.k), 'dm-axis-t'))) + 6 > x0.step(), MB = rot ? 80 : 42;
 const y = d3.scaleLinear([0, (d3.max(items, (d) => Math.max(d.fc, d.real)) || 1) * 1.08], [H - MB, mt]).nice();
 svg.append('g').attr('transform', `translate(${ml},0)`).call(d3.axisLeft(y).ticks(5).tickSize(-(W - ml - 8)).tickFormat((v) => DM.fc.format(v))).call(DM.cleanAxis).call((g) => g.select('.domain').remove())
@@ -50,26 +50,13 @@ g.selectAll('text').style('font-weight', 800).style('font-size', '13px').style('
 if (rot) g.selectAll('text').attr('text-anchor', 'end').attr('dx', '-0.4em').attr('dy', '0.5em').attr('transform', 'rotate(-30)');
 const top = (x, w, y0, y1) => { const h = y1 - y0, r = Math.min(4, w / 2, h); return `M${x},${y1}V${y0 + r}Q${x},${y0} ${x + r},${y0}H${x + w - r}Q${x + w},${y0} ${x + w},${y0 + r}V${y1}Z`; };
 const kfmt = (v) => (v >= 1e4 ? DM.f0.format(Math.round(v / 1e3)) + ' k' : DM.f0.format(Math.round(v)));
-// 16-dic-2026 (pedido del usuario): si el canal trae d.deb ("Deberíamos ir a hoy"), detrás de la barra real va una barra fantasma punteada hasta esa cantidad, con su valor en una etiqueta punteada.
-const lab = (gg, x, yy, t, c) => gg.append('text').attr('text-anchor', 'middle').attr('x', x).attr('y', yy).style('font-size', '11.5px').style('font-weight', 700).style('fill', c || 'var(--color-fg-muted)').text(t);
-const chip = (gg, x, yy, t) => { const w = DM.textW(svg, t, 'dm-axis-t') + 10; gg.append('rect').attr('x', x - w / 2).attr('y', yy - 12).attr('width', w).attr('height', 16).attr('rx', 4).style('fill', '#fff').style('stroke', 'var(--dm-green)').style('stroke-width', 1).style('stroke-dasharray', '3 2');
-gg.append('text').attr('text-anchor', 'middle').attr('x', x).attr('y', yy).style('font-size', '11px').style('font-weight', 800).style('fill', 'var(--dm-green)').text(t); };
-items.forEach((d) => { const gg = svg.append('g').attr('transform', `translate(${x0(d.k)},0)`), p = pct(d), bw = x1.bandwidth(), xr = x1('real'), cr = xr + bw / 2, hd = d.deb != null && d.deb > 0;
-if (hd) gg.append('path').attr('d', top(xr, bw, y(d.deb), y(0))).style('fill', 'rgba(12,20,145,0.07)').style('stroke', 'var(--dm-green)').style('stroke-width', 1.5).style('stroke-dasharray', '4 3');
-[['fc', 'var(--dm-orange-2)'], ['real', 'var(--dm-green)']].forEach(([s, c]) => { if (d[s] > 0) gg.append('path').attr('d', top(x1(s), bw, y(d[s]), y(0))).style('fill', c); });
-if (hd && d.real > d.deb && y(d.real) + 3 < y(d.deb)) gg.append('line').attr('x1', xr + 2).attr('x2', xr + bw - 2).attr('y1', y(d.deb)).attr('y2', y(d.deb)).style('stroke', '#fff').style('stroke-width', 1.5).style('stroke-dasharray', '4 3');
-let ytop = y(Math.max(d.fc, d.real, hd ? d.deb : 0));
-if (bw >= 26) { const yf = y(d.fc) - 6; if (d.fc > 0) lab(gg, x1('fc') + bw / 2, yf, kfmt(d.fc)); ytop = d.fc > 0 ? yf : y(0);
-const yR = y(d.real) - 6, inR = y(0) - y(d.real) > 22, cw = hd ? DM.textW(svg, kfmt(d.deb), 'dm-axis-t') + 10 : 0, choca = cw > bw + 4;
-// Columna real: la etiqueta punteada (deberíamos ir) siempre arriba y el real debajo; si la barra real es alta, su valor va adentro en blanco.
-if (!hd) { if (d.real > 0) { lab(gg, cr, yR, kfmt(d.real)); ytop = Math.min(ytop, yR); } }
-else { let yD = y(Math.max(d.deb, d.real)) - 6;
-if (d.real > 0) { if (d.deb >= d.real && inR) lab(gg, cr, y(d.real) + 15, kfmt(d.real), '#fff');
-else if (d.deb >= d.real && y(d.real) - y(d.deb) >= 34) lab(gg, cr, yR, kfmt(d.real));
-else { lab(gg, cr, yD, kfmt(d.real)); yD -= 18; } }
-if (choca && d.fc > 0 && Math.abs(yD - yf) < 16) yD = Math.min(yD, yf - 17); chip(gg, cr, yD, kfmt(d.deb)); ytop = Math.min(ytop, yD - 12); }
-ytop -= 12; } else ytop -= 8;
-const yt = ytop, txt = p == null ? 'Sin forecast' : DM.f0.format(p * 100) + ' %';
+// 16-dic-2026 (pedido del usuario, opción C): con "Deberíamos ir a hoy" van tres barras por canal (forecast, deberíamos ir en azul claro y real), cada una con su valor encima.
+const lab = (gg, x, yy, t, c, fs) => gg.append('text').attr('text-anchor', 'middle').attr('x', x).attr('y', yy).style('font-size', (fs || 11.5) + 'px').style('font-weight', 700).style('fill', c || 'var(--color-fg-muted)').text(t);
+const SER = [['fc', 'var(--dm-orange-2)', 'var(--color-fg-muted)'], ['deb', '#B8BBDF', '#4A4FA8'], ['real', 'var(--dm-green)', 'var(--dm-green)']].filter(([s]) => tres || s !== 'deb');
+items.forEach((d) => { const gg = svg.append('g').attr('transform', `translate(${x0(d.k)},0)`), p = pct(d), bw = x1.bandwidth(), fs = bw < 30 ? 10 : 11.5, lmin = tres ? 18 : 26; let ytop = y(0);
+SER.forEach(([s, c, tc]) => { if (!(d[s] > 0)) return; gg.append('path').attr('d', top(x1(s), bw, y(d[s]), y(0))).style('fill', c); ytop = Math.min(ytop, y(d[s]));
+if (bw >= lmin) lab(gg, x1(s) + bw / 2, y(d[s]) - 6, kfmt(d[s]), tc, fs); });
+const yt = ytop - (bw >= lmin ? 24 : 8), txt = p == null ? 'Sin forecast' : DM.f0.format(p * 100) + ' %';
 const pw = DM.textW(svg, txt, 'dm-axis-t') * 1.35 + 18, cx = x0.bandwidth() / 2;
 gg.append('rect').attr('x', cx - pw / 2).attr('y', yt - 24).attr('width', pw).attr('height', 24).attr('rx', 12).style('fill', col(p));
 gg.append('text').attr('text-anchor', 'middle').attr('x', cx).attr('y', yt - 7).style('font-size', '15px').style('font-weight', 800).style('fill', '#fff').text(txt); });
@@ -110,34 +97,11 @@ tile('Cumplimiento del mes', RT.pt(p), 'Desviación: ' + RT.sg(t.real - t.fc) + 
 tile('Total kilos facturados', RT.u(t.kg + t.kgFuera) + ' kg', 'Incluye ' + RT.u(t.kgFuera) + ' kg fuera del forecast'),
 tile('Total facturado', RT.mill(t.vf + t.vfFuera), 'Incluye ' + RT.mill(t.vfFuera) + ' fuera del forecast'));
 });
-// 16-dic-2026 (pedido del usuario, opción B aprobada): gráfica de avance por canal en barras horizontales. Pista gris = forecast del mes (total al final),
-// barra azul = real facturado (cantidad y % del forecast adentro), raya naranja = "Deberíamos ir a hoy" con su cantidad y % del forecast encima. Cada fila a su propia escala.
-const rtBala = (el, items) => { el.replaceChildren(); if (!items.length) return;
-const W = el.clientWidth, rh = 90, th = 40, by = 34, mt = 4, H = mt + items.length * rh, svg = d3.select(el).append('svg').attr('width', '100%').attr('viewBox', `0 0 ${W} ${H}`).attr('role', 'img').attr('aria-label', 'Avance por canal: forecast, real facturado y deberíamos ir a hoy');
-const tw = (t, fs, fw) => { const x = svg.append('text').style('font-size', fs + 'px').style('font-weight', fw).text(t); const w = x.node().getComputedTextLength(); x.remove(); return w; };
-const k = (v) => (v >= 1e4 ? DM.f0.format(Math.round(v / 1e3)) + ' k' : DM.f0.format(Math.round(v))), pc = (v) => DM.f0.format(Math.round(v * 100)) + ' %';
-const ml = Math.max(...items.map((d) => tw(NS.nom(d.k), 15, 800))) + 22, mr = Math.max(...items.map((d) => tw(k(d.fc), 13, 700))) + 18;
-items.forEach((d, i) => { const g = svg.append('g').attr('transform', `translate(0,${mt + i * rh})`), x = d3.scaleLinear([0, Math.max(d.fc, d.real) || 1], [ml, W - mr]), cy = by + th / 2, hd = d.deb != null && d.deb > 0;
-g.append('text').attr('x', ml - 14).attr('y', cy + 5).attr('text-anchor', 'end').style('font-size', '15px').style('font-weight', 800).style('fill', 'var(--color-fg)').text(NS.nom(d.k));
-g.append('rect').attr('x', ml).attr('y', by).attr('width', Math.max(0, x(d.fc) - ml)).attr('height', th).attr('rx', 8).style('fill', '#E6E7F2');
-g.append('text').attr('x', W - mr + 8).attr('y', cy + 5).style('font-size', '13px').style('font-weight', 700).style('fill', 'var(--color-fg-muted)').text(k(d.fc));
-const xr = x(d.real), w = xr - ml; if (d.real > 0) g.append('rect').attr('x', ml).attr('y', by).attr('width', Math.max(w, 3)).attr('height', th).attr('rx', 8).style('fill', 'var(--dm-green)');
-const p = d.fc > 0 ? d.real / d.fc : null, txt = k(d.real) + (p == null ? '' : ' · ' + pc(p)), xd = hd ? x(d.deb) : null;
-if (w >= tw(txt, 14, 800) + 24) g.append('text').attr('x', ml + 12).attr('y', cy + 5).style('font-size', '14px').style('font-weight', 800).style('fill', '#fff').text(txt);
-else g.append('text').attr('x', Math.max(xr, xd || 0) + 10).attr('y', cy + 5).style('font-size', '14px').style('font-weight', 800).style('fill', 'var(--dm-green)').text(txt);
-if (hd) { g.append('line').attr('x1', xd).attr('x2', xd).attr('y1', by - 6).attr('y2', by + th + 5).style('stroke', 'var(--dm-orange-2)').style('stroke-width', 4).style('stroke-linecap', 'round');
-const lt = k(d.deb) + ' · ' + pc(d.deb / d.fc), lw = tw(lt, 12, 800) + 18, lx = Math.min(Math.max(xd - lw / 2, ml), W - mr - lw);
-g.append('rect').attr('x', lx).attr('y', by - 29).attr('width', lw).attr('height', 19).attr('rx', 9.5).style('fill', 'var(--dm-orange-2)');
-g.append('text').attr('x', lx + lw / 2).attr('y', by - 15.5).attr('text-anchor', 'middle').style('font-size', '12px').style('font-weight', 800).style('fill', '#fff').text(lt); } });
-const tip = DM.tipFor(el);
-svg.append('g').selectAll('rect').data(items).join('rect').attr('x', 0).attr('width', W).attr('y', (d, i) => mt + i * rh).attr('height', rh).attr('fill', 'transparent')
-.on('mousemove', (e, d) => { const i = items.indexOf(d); DM.showTip(tip, el, W / 2, mt + i * rh + 10, [NS.nom(d.k), 'Forecast: ' + RT.u(d.fc), ...(d.deb != null ? ['Deberíamos ir a hoy: ' + RT.u(d.deb)] : []), 'Real: ' + RT.u(d.real), 'Cumplimiento: ' + RT.pt(RT.pct(d)), ...(d.deb > 0 ? ['Real vs. deberíamos ir: ' + RT.pt(d.real / d.deb)] : [])]); })
-.on('mouseleave', () => { tip.hidden = true; }); };
 dash.draw('rt-canal', (el) => { const s = RT.sel(); if (!s) { DM.fail(el, dash.data('ritmo').status); return; }
-const lg = el.closest('section') && el.closest('section').querySelector('.dm-legend'); if (lg && !lg.dataset.bala) { lg.dataset.bala = '1';
+const lg = el.closest('section') && el.closest('section').querySelector('.dm-legend'); if (lg && !lg.dataset.tres) { lg.dataset.tres = '1';
 const it = (st, t) => { const sp = document.createElement('span'), sw = document.createElement('span'); sw.className = 'dm-sw'; sw.style.cssText = st; sp.append(sw, t); return sp; };
-lg.replaceChildren(it('background:#E6E7F2', 'Forecast del mes'), it('background:var(--dm-green)', 'Real facturado · % del forecast'), it('background:var(--dm-orange-2);width:4px;height:.95rem;vertical-align:-3px', 'Deberíamos ir a hoy · % del forecast')); }
-rtBala(el, RT.grp(s.R, 'canal').filter((o) => o.fc > 0).map((o) => { const q = RT.como(s.mes, [o.k]); return { ...o, deb: q == null ? null : o.fc * q }; })); });
+lg.replaceChildren(it('background:var(--dm-orange-2)', 'Forecast'), it('background:#B8BBDF', 'Deberíamos ir a hoy'), it('background:var(--dm-green)', 'Real facturado')); }
+RT.bars(el, RT.grp(s.R, 'canal').filter((o) => o.fc > 0).map((o) => { const q = RT.como(s.mes, [o.k]); return { ...o, deb: q == null ? null : o.fc * q }; }), 'Forecast, deberíamos ir y real por canal'); });
 // Tabla 1 · por canal, con "Cómo vamos" en paquetes (9-dic-2026, pedido del usuario): forecast × % de la cuota del canal acumulada hasta ayer.
 // rtQ suma por canal: Σ forecast del canal × cómo vamos del canal; canales sin cuota no suman (si ninguno tiene, '—').
 const rtQ = (R, mes) => { let t = 0, ok = false; d3.rollups(R, (v) => d3.sum(v, (r) => r.fc), (r) => r.canal).forEach(([k, f]) => { const p = RT.como(mes, [k]); if (p != null) { t += f * p; ok = true; } }); return ok ? t : null; };
