@@ -929,6 +929,8 @@ const box = btn.closest('.dm-ms'), list = box && box.querySelector('.dm-ms-list'
 if (f) { try { f(list); } catch (err) { console.error(err); } }
 }, true);
 const DM_LIM_CRIT = 3;
+// 16-dic-2026 (pedido del usuario): referencias por orden de pedido (Pricesmart y Jerónimo Martins) no cuentan como críticas ni en alertas.
+window.DM_POR_PEDIDO = new Set(['1764', '4717', '4369', '2648', '3607']);
 dash.calc('puntos', {
 inputs: ['inventario'],
 title: 'Estado por bodega y referencia',
@@ -936,7 +938,7 @@ description: 'Cada fila del archivo con inventario + tránsito, días y estado: 
 fn: (inventario) => inventario.map((r) => {
 const inv = r.ex + r.tr;
 const dias = r.dem > 0 ? inv / r.dem : null;
-const estado = r.dem > 0 ? (dias < DM_LIM_CRIT ? 'CRITICO' : dias <= 13 ? 'ESTABLE' : 'SOBRESTOCK') : (inv > 0 ? 'SIN DEMANDA' : null);
+const estado = r.dem > 0 ? (dias < DM_LIM_CRIT ? (window.DM_POR_PEDIDO.has(String(r.ref)) ? 'POR PEDIDO' : 'CRITICO') : dias <= 13 ? 'ESTABLE' : 'SOBRESTOCK') : (inv > 0 ? 'SIN DEMANDA' : null);
 return { id: r.corte + '|' + r.bod + '-' + r.ref, corte: r.corte, cat: r.cat, bod: r.bod, ciudad: r.ciudad, ref: r.ref, desc: r.desc, seg: r.seg, fam: r.fam, abc: r.abc, ex: r.ex, tr: r.tr, inv, fcd: r.fcd, dem: r.dem, dias, estado };
 }),
 });
@@ -1269,7 +1271,7 @@ return d3.rollups(t.filter((r) => r.estado && r.dem > 0), (v) => { const cd = v.
 return { fam: v[0].fam, ref: v[0].ref, desc: v[0].desc, abc: v[0].abc, n: v.filter((r) => r.estado === 'CRITICO').length, dias: cd.length ? d3.min(cd, (r) => r.dias) : null,
 red: dem > 0 ? d3.sum(cd, (r) => r.inv) / dem : null, ex: d3.sum(v, (r) => r.ex), tr: d3.sum(v, (r) => r.tr), inv: d3.sum(v, (r) => r.inv), dem: d3.sum(v, (r) => r.dem),
 ciudades: v.slice().sort((a, b) => (a.dem > 0 ? a.dias : INF) - (b.dem > 0 ? b.dias : INF) || b.dem - a.dem) }; }, (r) => r.fam + '|' + r.ref).map(([, o]) => o)
-.sort((a, b) => (ORD[a.abc] ?? 3) - (ORD[b.abc] ?? 3) || (a.red ?? INF) - (b.red ?? INF) || b.dem - a.dem); };
+.sort((a, b) => (ORD[a.abc] ?? 3) - (ORD[b.abc] ?? 3) || DM_POR_PEDIDO.has(a.ref) - DM_POR_PEDIDO.has(b.ref) || (a.red ?? INF) - (b.red ?? INF) || b.dem - a.dem); };
 dash.draw('iv-todas-n', (el) => { const v = ivTq(ivTodas()); el.textContent = v.length + ' referencias · ' + v.filter((r) => r.n > 0).length + ' con críticos'; });
 const dTxt = (d) => (d == null ? 'Sin dem.' : DM.f1.format(d)), dCls = (d) => 'lc-n' + (d != null && d < DM.LIM_CRIT ? ' dm-days' : '');
 const drawTodas = (tb) => {
@@ -1282,13 +1284,13 @@ const c = (txt, cls) => { const td = document.createElement('td'); if (cls) td.c
 const b = c('', 'lc-c'); const btn = document.createElement('button'); btn.type = 'button'; btn.className = 'iv-exp'; btn.textContent = open ? '−' : '+';
 btn.setAttribute('aria-label', (open ? 'Ocultar' : 'Ver') + ' ciudades críticas de ' + r.ref); btn.setAttribute('aria-expanded', open ? 'true' : 'false');
 btn.addEventListener('click', () => { if (window.IVopen.has(key)) window.IVopen.delete(key); else window.IVopen.add(key); drawTodas(tb); }); b.append(btn);
-c(r.ref, 'lc-ref'); const d = c(r.desc); d.title = r.desc;
+const pp = DM_POR_PEDIDO.has(r.ref); c(r.ref, 'lc-ref'); const d = c(r.desc + (pp ? ' · Por pedido' : '')); d.title = r.desc;
 const a = c('', 'lc-c'); const pill = document.createElement('span'); pill.className = 'dm-abc dm-abc-' + r.abc; pill.textContent = r.abc; a.append(pill);
-c(r.n ? DM.f0.format(r.n) : '—', 'lc-n'); c(dTxt(r.red), dCls(r.red)); c(DM.f0.format(r.ex), 'lc-n'); c(DM.f0.format(r.tr), 'lc-n'); c(DM.f0.format(r.inv), 'lc-n'); c(DM.f1.format(r.dem), 'lc-n');
+c(r.n ? DM.f0.format(r.n) : '—', 'lc-n'); c(dTxt(r.red), pp ? 'lc-n' : dCls(r.red)); c(DM.f0.format(r.ex), 'lc-n'); c(DM.f0.format(r.tr), 'lc-n'); c(DM.f0.format(r.inv), 'lc-n'); c(DM.f1.format(r.dem), 'lc-n');
 tb.append(tr);
 if (open) r.ciudades.forEach((x) => { const ch = document.createElement('tr'); ch.className = 'iv-child';
 const cc = (txt, cls, span) => { const td = document.createElement('td'); if (cls) td.className = cls; if (span) td.colSpan = span; td.textContent = txt; ch.append(td); };
-cc(''); cc(DM.NAME[x.ciudad] || x.ciudad, 'iv-city', 3); cc(x.estado === 'CRITICO' ? 'Sí' : '', 'lc-n dm-days'); const dd = x.dem > 0 ? x.dias : null; cc(dTxt(dd), dCls(dd)); cc(DM.f0.format(x.ex), 'lc-n'); cc(DM.f0.format(x.tr), 'lc-n'); cc(DM.f0.format(x.inv), 'lc-n'); cc(DM.f1.format(x.dem), 'lc-n'); tb.append(ch); });
+cc(''); cc(DM.NAME[x.ciudad] || x.ciudad, 'iv-city', 3); cc(x.estado === 'CRITICO' ? 'Sí' : '', 'lc-n dm-days'); const dd = x.dem > 0 ? x.dias : null; cc(dTxt(dd), pp ? 'lc-n' : dCls(dd)); cc(DM.f0.format(x.ex), 'lc-n'); cc(DM.f0.format(x.tr), 'lc-n'); cc(DM.f0.format(x.inv), 'lc-n'); cc(DM.f1.format(x.dem), 'lc-n'); tb.append(ch); });
 });
 };
 dash.draw('iv-todas', drawTodas);
@@ -3144,7 +3146,7 @@ const hist = cs.map((k) => new Map((byC.get(k) || []).map((r) => [r.bod + '|' + 
 const sopo = new Map(hoy.filter((r) => r.bod === 'DEPT8').map((r) => [r.ref, r]));
 const out = [];
 hoy.forEach((r) => {
-if (!(r.dem > 0) || r.dias >= META || !vis(r)) return;
+if (!(r.dem > 0) || r.dias >= META || !vis(r) || window.DM_POR_PEDIDO.has(String(r.ref))) return;
 const k = r.bod + '|' + r.ref, a = agm.get(k) || 0, ab = r.abc || 'C';
 const n = r.dias < CRIT ? (a > 0 && (ab === 'A' || ab === 'B') ? 'P1' : ab === 'A' ? 'P2' : 'P3') : 'Vigilar';
 let desde = null; if (r.dias < CRIT) { for (let i = cs.length - 1; i >= 0; i--) { const x = hist[i].get(k); if (x && x.dem > 0 && x.dias < CRIT) desde = cs[i]; else break; } }
@@ -3206,6 +3208,6 @@ if (!v.length) { const tr = document.createElement('tr'); const td = document.cr
 </script>
 
 </div>
-<p class="web-foot">Versión web del tablero. Datos actualizados: 16/12/2026 09:52 AM.</p>
+<p class="web-foot">Versión web del tablero. Datos actualizados: 16/12/2026 10:07 AM.</p>
 </body>
 </html>

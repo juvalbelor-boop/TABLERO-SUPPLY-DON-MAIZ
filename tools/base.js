@@ -5,6 +5,8 @@ const box = btn.closest('.dm-ms'), list = box && box.querySelector('.dm-ms-list'
 if (f) { try { f(list); } catch (err) { console.error(err); } }
 }, true);
 const DM_LIM_CRIT = 3;
+// 16-dic-2026 (pedido del usuario): referencias por orden de pedido (Pricesmart y Jerónimo Martins) no cuentan como críticas ni en alertas.
+window.DM_POR_PEDIDO = new Set(['1764', '4717', '4369', '2648', '3607']);
 dash.calc('puntos', {
 inputs: ['inventario'],
 title: 'Estado por bodega y referencia',
@@ -12,7 +14,7 @@ description: 'Cada fila del archivo con inventario + tránsito, días y estado: 
 fn: (inventario) => inventario.map((r) => {
 const inv = r.ex + r.tr;
 const dias = r.dem > 0 ? inv / r.dem : null;
-const estado = r.dem > 0 ? (dias < DM_LIM_CRIT ? 'CRITICO' : dias <= 13 ? 'ESTABLE' : 'SOBRESTOCK') : (inv > 0 ? 'SIN DEMANDA' : null);
+const estado = r.dem > 0 ? (dias < DM_LIM_CRIT ? (window.DM_POR_PEDIDO.has(String(r.ref)) ? 'POR PEDIDO' : 'CRITICO') : dias <= 13 ? 'ESTABLE' : 'SOBRESTOCK') : (inv > 0 ? 'SIN DEMANDA' : null);
 return { id: r.corte + '|' + r.bod + '-' + r.ref, corte: r.corte, cat: r.cat, bod: r.bod, ciudad: r.ciudad, ref: r.ref, desc: r.desc, seg: r.seg, fam: r.fam, abc: r.abc, ex: r.ex, tr: r.tr, inv, fcd: r.fcd, dem: r.dem, dias, estado };
 }),
 });

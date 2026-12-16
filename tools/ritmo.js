@@ -242,7 +242,7 @@ const hist = cs.map((k) => new Map((byC.get(k) || []).map((r) => [r.bod + '|' + 
 const sopo = new Map(hoy.filter((r) => r.bod === 'DEPT8').map((r) => [r.ref, r]));
 const out = [];
 hoy.forEach((r) => {
-if (!(r.dem > 0) || r.dias >= META || !vis(r)) return;
+if (!(r.dem > 0) || r.dias >= META || !vis(r) || window.DM_POR_PEDIDO.has(String(r.ref))) return;
 const k = r.bod + '|' + r.ref, a = agm.get(k) || 0, ab = r.abc || 'C';
 const n = r.dias < CRIT ? (a > 0 && (ab === 'A' || ab === 'B') ? 'P1' : ab === 'A' ? 'P2' : 'P3') : 'Vigilar';
 let desde = null; if (r.dias < CRIT) { for (let i = cs.length - 1; i >= 0; i--) { const x = hist[i].get(k); if (x && x.dem > 0 && x.dias < CRIT) desde = cs[i]; else break; } }
