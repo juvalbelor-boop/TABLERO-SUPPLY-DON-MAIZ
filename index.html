@@ -2981,12 +2981,16 @@ RT.KS.forEach((k) => dash.draw('rt-l-' + k, (dl) => { const s = RT.sel(k); if (!
 const ops = [...new Set(s.R.map(RT.lab[k]))].sort((a, b) => a.localeCompare(b, 'es', { numeric: true })); dl.replaceChildren(...ops.map((t) => new Option(t)));
 document.querySelectorAll(`input.rt-q[data-k="${k}"]`).forEach((i) => { if (document.activeElement !== i) i.value = s.p['rt_' + k] || ''; }); }));
 document.querySelectorAll('input.rt-q').forEach((i) => { const set = () => dash.setParams({ ['rt_' + i.dataset.k]: i.value.trim() || null }); i.addEventListener('change', set); i.addEventListener('search', set); });
+// 16-dic-2026 (pedido del usuario): tarjeta "Deberíamos ir a hoy" = Σ forecast × % de la cuota del canal acumulada hasta ayer (igual que la columna Deberíamos ir de las tablas), en % del forecast y en paquetes.
+const rtDeb = (s, t, tile) => { const q = rtQ(s.R, s.mes), y = new Date(Date.now() - 5 * 3600e3 - 864e5).toISOString().slice(0, 10), ym = y.slice(0, 7).replace('-', '');
+const d = q == null ? 'Sin cuota cargada para este mes' : RT.u(q) + ' paquetes · ' + (s.mes < ym ? 'mes cerrado' : s.mes > ym ? 'el mes aún no empieza' : 'cuota al ' + DM.fDate(y));
+return tile('Deberíamos ir a hoy', q == null || !(t.fc > 0) ? '—' : RT.pt(q / t.fc), d); };
 dash.draw('rt-kpis', (el) => {
 const s = RT.sel(); if (!s) { DM.fail(el, dash.data('ritmo').status); return; }
 const t = RT.sum(s.R), p = RT.pct(t), e = NS.est(), g = e && e.guardado && e.guardado.slice(0, 7).replace('-', '') === s.mes ? e.guardado : null;
 const tile = (l, v, d, c) => { const w = document.createElement('div'); w.className = 'dm-tile'; [[l, 'dm-tile-l'], [v, 'dm-tile-v'], [d, 'dm-tile-d']].forEach(([x, k]) => { const sp = document.createElement('span'); sp.className = k; sp.textContent = x; if (c && k === 'dm-tile-v') sp.style.color = c; w.append(sp); }); return w; };
 el.replaceChildren(tile('Total forecast del mes', RT.u(t.fc), 'Paquetes · ' + RT.mesL(s.mes)), tile('Cantidad facturada', RT.u(t.real), (g ? 'Paquetes al ' + DM.fDate(g) + ' · ' : 'Paquetes · ') + 'fuera del forecast: ' + RT.u(t.fuera)),
-tile('Cumplimiento del mes', RT.pt(p), 'Desviación: ' + RT.sg(t.real - t.fc) + ' paquetes', RT.col(p)),
+tile('Cumplimiento del mes', RT.pt(p), 'Desviación: ' + RT.sg(t.real - t.fc) + ' paquetes', RT.col(p)), rtDeb(s, t, tile),
 tile('Total kilos facturados', RT.u(t.kg + t.kgFuera) + ' kg', 'Incluye ' + RT.u(t.kgFuera) + ' kg fuera del forecast'),
 tile('Total facturado', RT.mill(t.vf + t.vfFuera), 'Incluye ' + RT.mill(t.vfFuera) + ' fuera del forecast'));
 });
@@ -3186,6 +3190,6 @@ if (!v.length) { const tr = document.createElement('tr'); const td = document.cr
 </script>
 
 </div>
-<p class="web-foot">Versión web del tablero. Datos actualizados: 15/12/2026 10:34 AM.</p>
+<p class="web-foot">Versión web del tablero. Datos actualizados: 16/12/2026 09:45 AM.</p>
 </body>
 </html>
