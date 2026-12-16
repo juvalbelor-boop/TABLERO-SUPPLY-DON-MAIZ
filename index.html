@@ -604,7 +604,7 @@ padding: var(--cds-pad-xs) .4rem; border-bottom: 2px solid var(--dm-orange); whi
 <div class="ag-fila-tabla">
 <section class="dm-card" id="agotados-ciudad"><h2 class="dm-h2">Valor agotado por ciudad</h2>
 <div class="dm-chart" data-draw="ag-ciudad" data-source="agotados agotados_estado"></div></section>
-<section class="dm-card dm-card-o" id="agotados-top"><h2 class="dm-h2">Referencias con agotados</h2><p class="dm-note"><span data-draw="ag-top-n" data-source="agotados">Todas las referencias</span>, de mayor a menor agotado. Suma de los años y meses elegidos.</p>
+<section class="dm-card dm-card-o" id="agotados-top"><h2 class="dm-h2">Referencias con agotados</h2><p class="dm-note"><span data-draw="ag-top-n" data-source="agotados">Todas las referencias</span>, de mayor a menor agotado. Suma de los años y meses elegidos (sin año elegido, el último).</p>
 <div class="lc-box"><table class="lc-table" data-source="agotados">
 <colgroup><col style="width:5%"><col style="width:8%"><col><col style="width:12%"><col style="width:15%"><col style="width:18%"></colgroup>
 <thead><tr><th class="lc-c">#</th><th>Ref</th><th>Producto</th><th>Segmento</th><th class="lc-n">Agotado ($)</th><th>% del total</th></tr></thead>
@@ -820,7 +820,7 @@ padding: var(--cds-pad-xs) .4rem; border-bottom: 2px solid var(--dm-orange); whi
 </div></div>
 <div class="dm-chart" data-draw="ns-cli" data-source="ns"></div>
 </section>
-<section class="dm-card dm-card-o" id="ns-agotados"><h2 class="dm-h2">Referencias con agotados</h2><p class="dm-note"><span data-draw="ns-ag-n" data-source="ns ns_ref agotados">Todas las referencias</span>, de mayor a menor agotado. Suma de los años y meses elegidos, con los clientes y el canal de la gráfica de arriba.</p>
+<section class="dm-card dm-card-o" id="ns-agotados"><h2 class="dm-h2">Referencias con agotados</h2><p class="dm-note"><span data-draw="ns-ag-n" data-source="ns ns_ref agotados">Todas las referencias</span>, de mayor a menor agotado. Suma de los años y meses elegidos (sin año elegido, el último), con el canal de la gráfica de arriba. <select class="dm-select ns-agcli" aria-label="Clientes de la tabla de agotados"><option value="">Clientes: 10 principales o los elegidos arriba</option><option value="todos">Todos los clientes (igual a la pestaña Agotados)</option></select></p>
 <div class="lc-box"><table class="lc-table">
 <colgroup><col style="width:5%"><col style="width:8%"><col><col style="width:12%"><col style="width:15%"><col style="width:18%"></colgroup>
 <thead><tr><th class="lc-c">#</th><th>Ref</th><th>Producto</th><th>Segmento</th><th class="lc-n">Agotado ($)</th><th>% del total</th></tr></thead>
@@ -2037,7 +2037,7 @@ dash.draw('ag-ciudad', agDim('ciudad', (c) => DM.NAME[c] || c));
 dash.draw('ag-canal', agDim('canal', (c) => c.charAt(0) + c.slice(1).toLowerCase()));
 dash.draw('ag-seg', agDim('seg', (c) => c.charAt(0) + c.slice(1).toLowerCase()));
 
-const agRefs = () => { const s = AG.sel(), m = new Map();
+const agRefs = () => { const s0 = AG.sel(), s = s0.anios.length ? s0 : { ...s0, anios: AG.anios().slice(-1) }, m = new Map(); // 16-dic-2026: sin año elegido, el último año (igual que la tabla de Nivel de servicio)
 AG.rowsDim(s).filter(AG.enPeriodo(s)).forEach((r) => { const o = m.get(r.ref) || { ref: r.ref, desc: r.desc, seg: r.seg, v: 0 }; o.v += r.v; m.set(r.ref, o); });
 return [...m.values()].filter((o) => o.v > 0.5).sort((a, b) => b.v - a.v); };
 dash.draw('ag-top-n', (el) => { const n = AG.ok() ? agRefs().length : 0; el.textContent = n ? DM.f0.format(n) + ' referencias' : 'Todas las referencias'; });
@@ -2250,6 +2250,10 @@ const s = NS.sel(), anios = s.anios.length ? s.anios.map(String) : [NS.anios().s
 const el = NS.list(dash.params().nsc_clis).map(String), clis = new Set(el.length ? el : nsCliRank().slice(0, 10).map((o) => o.cli));
 const ag = dash.data('agotados'), seg = new Map(); if (ag.status === 'ok') ag.data.forEach((r) => { if (r.seg && !seg.has(String(r.ref))) seg.set(String(r.ref), r.seg); });
 const m = new Map();
+// 16-dic-2026 (pedido del usuario): con "Todos los clientes" la tabla suma el archivo de agotados (el mismo de la pestaña Agotados) con los años, meses y canal de esta pestaña: da el mismo valor.
+if (dash.params().ns_agcli === 'todos') { if (ag.status !== 'ok') return null; ag.data.forEach((r) => { const c = DM.canal(r.canal).toUpperCase(), an = String(r.mes).slice(0, 4), me = +String(r.mes).slice(4);
+if (!anios.includes(an) || (s.meses.length && !s.meses.includes(me)) || (s.canales.length && !s.canales.includes(c)) || (ch.length && !ch.includes(c))) return;
+const k = String(r.ref), o = m.get(k) || { ref: k, desc: r.desc || '', seg: r.seg || 'SIN SEGMENTO', v: 0 }; o.v += +r.v || 0; m.set(k, o); }); return [...m.values()].filter((o) => o.v > 0.5).sort((a, b) => b.v - a.v); }
 nr.data.forEach((r) => {
 const c = DM.canal(r.canal).toUpperCase();
 if (!clis.has(String(r.cli || '')) || !anios.includes(String(r.anio)) || (s.meses.length && !s.meses.includes(+r.mes)) || (s.canales.length && !s.canales.includes(c)) || (ch.length && !ch.includes(c))) return;
@@ -2258,7 +2262,8 @@ const k = String(r.ref), o = m.get(k) || { ref: k, desc: r.desc || '', seg: seg.
 });
 return [...m.values()].filter((o) => o.v > 0.5).sort((a, b) => b.v - a.v);
 };
-dash.draw('ns-ag-n', (el) => { const r = nsAgRefs(); el.textContent = r && r.length ? DM.f0.format(r.length) + ' referencias' : 'Todas las referencias'; });
+document.querySelectorAll('select.ns-agcli').forEach((e) => e.addEventListener('change', () => dash.setParams({ ns_agcli: e.value || null })));
+dash.draw('ns-ag-n', (el) => { const r = nsAgRefs(); el.textContent = r && r.length ? DM.f0.format(r.length) + ' referencias' : 'Todas las referencias'; document.querySelectorAll('select.ns-agcli').forEach((e) => { e.value = dash.params().ns_agcli === 'todos' ? 'todos' : ''; }); });
 dash.draw('ns-ag-tot', (tf) => {
 tf.replaceChildren(); const refs = nsAgRefs(); if (!refs || !refs.length) return;
 const tr = document.createElement('tr'), c = (t, cls) => { const td = document.createElement('td'); if (cls) td.className = cls; td.textContent = t; tr.append(td); };
@@ -3201,6 +3206,6 @@ if (!v.length) { const tr = document.createElement('tr'); const td = document.cr
 </script>
 
 </div>
-<p class="web-foot">Versión web del tablero. Datos actualizados: 16/12/2026 10:45 AM.</p>
+<p class="web-foot">Versión web del tablero. Datos actualizados: 16/12/2026 10:59 AM.</p>
 </body>
 </html>
