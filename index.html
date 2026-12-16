@@ -2949,17 +2949,32 @@ g.selectAll('text').style('font-weight', 800).style('font-size', '13px').style('
 if (rot) g.selectAll('text').attr('text-anchor', 'end').attr('dx', '-0.4em').attr('dy', '0.5em').attr('transform', 'rotate(-30)');
 const top = (x, w, y0, y1) => { const h = y1 - y0, r = Math.min(4, w / 2, h); return `M${x},${y1}V${y0 + r}Q${x},${y0} ${x + r},${y0}H${x + w - r}Q${x + w},${y0} ${x + w},${y0 + r}V${y1}Z`; };
 const kfmt = (v) => (v >= 1e4 ? DM.f0.format(Math.round(v / 1e3)) + ' k' : DM.f0.format(Math.round(v)));
-items.forEach((d) => { const gg = svg.append('g').attr('transform', `translate(${x0(d.k)},0)`), p = pct(d), bw = x1.bandwidth();
-[['fc', 'var(--dm-orange-2)'], ['real', 'var(--dm-green)']].forEach(([s, c]) => { if (!(d[s] > 0)) return;
-gg.append('path').attr('d', top(x1(s), bw, y(d[s]), y(0))).style('fill', c);
-if (bw >= 26) gg.append('text').attr('text-anchor', 'middle').attr('x', x1(s) + bw / 2).attr('y', y(d[s]) - 6).style('font-size', '11.5px').style('font-weight', 700).style('fill', 'var(--color-fg-muted)').text(kfmt(d[s])); });
-const yt = y(Math.max(d.fc, d.real)) - (bw >= 26 ? 24 : 8), txt = p == null ? 'Sin forecast' : DM.f0.format(p * 100) + ' %';
+// 16-dic-2026 (pedido del usuario): si el canal trae d.deb ("Deberíamos ir a hoy"), detrás de la barra real va una barra fantasma punteada hasta esa cantidad, con su valor en una etiqueta punteada.
+const lab = (gg, x, yy, t, c) => gg.append('text').attr('text-anchor', 'middle').attr('x', x).attr('y', yy).style('font-size', '11.5px').style('font-weight', 700).style('fill', c || 'var(--color-fg-muted)').text(t);
+const chip = (gg, x, yy, t) => { const w = DM.textW(svg, t, 'dm-axis-t') + 10; gg.append('rect').attr('x', x - w / 2).attr('y', yy - 12).attr('width', w).attr('height', 16).attr('rx', 4).style('fill', '#fff').style('stroke', 'var(--dm-green)').style('stroke-width', 1).style('stroke-dasharray', '3 2');
+gg.append('text').attr('text-anchor', 'middle').attr('x', x).attr('y', yy).style('font-size', '11px').style('font-weight', 800).style('fill', 'var(--dm-green)').text(t); };
+items.forEach((d) => { const gg = svg.append('g').attr('transform', `translate(${x0(d.k)},0)`), p = pct(d), bw = x1.bandwidth(), xr = x1('real'), cr = xr + bw / 2, hd = d.deb != null && d.deb > 0;
+if (hd) gg.append('path').attr('d', top(xr, bw, y(d.deb), y(0))).style('fill', 'rgba(12,20,145,0.07)').style('stroke', 'var(--dm-green)').style('stroke-width', 1.5).style('stroke-dasharray', '4 3');
+[['fc', 'var(--dm-orange-2)'], ['real', 'var(--dm-green)']].forEach(([s, c]) => { if (d[s] > 0) gg.append('path').attr('d', top(x1(s), bw, y(d[s]), y(0))).style('fill', c); });
+if (hd && d.real > d.deb && y(d.real) + 3 < y(d.deb)) gg.append('line').attr('x1', xr + 2).attr('x2', xr + bw - 2).attr('y1', y(d.deb)).attr('y2', y(d.deb)).style('stroke', '#fff').style('stroke-width', 1.5).style('stroke-dasharray', '4 3');
+let ytop = y(Math.max(d.fc, d.real, hd ? d.deb : 0));
+if (bw >= 26) { const yf = y(d.fc) - 6; if (d.fc > 0) lab(gg, x1('fc') + bw / 2, yf, kfmt(d.fc)); ytop = d.fc > 0 ? yf : y(0);
+const yR = y(d.real) - 6, inR = y(0) - y(d.real) > 22, cw = hd ? DM.textW(svg, kfmt(d.deb), 'dm-axis-t') + 10 : 0, choca = cw > bw + 4;
+// Columna real: la etiqueta punteada (deberíamos ir) siempre arriba y el real debajo; si la barra real es alta, su valor va adentro en blanco.
+if (!hd) { if (d.real > 0) { lab(gg, cr, yR, kfmt(d.real)); ytop = Math.min(ytop, yR); } }
+else { let yD = y(Math.max(d.deb, d.real)) - 6;
+if (d.real > 0) { if (d.deb >= d.real && inR) lab(gg, cr, y(d.real) + 15, kfmt(d.real), '#fff');
+else if (d.deb >= d.real && y(d.real) - y(d.deb) >= 34) lab(gg, cr, yR, kfmt(d.real));
+else { lab(gg, cr, yD, kfmt(d.real)); yD -= 18; } }
+if (choca && d.fc > 0 && Math.abs(yD - yf) < 16) yD = Math.min(yD, yf - 17); chip(gg, cr, yD, kfmt(d.deb)); ytop = Math.min(ytop, yD - 12); }
+ytop -= 12; } else ytop -= 8;
+const yt = ytop, txt = p == null ? 'Sin forecast' : DM.f0.format(p * 100) + ' %';
 const pw = DM.textW(svg, txt, 'dm-axis-t') * 1.35 + 18, cx = x0.bandwidth() / 2;
 gg.append('rect').attr('x', cx - pw / 2).attr('y', yt - 24).attr('width', pw).attr('height', 24).attr('rx', 12).style('fill', col(p));
 gg.append('text').attr('text-anchor', 'middle').attr('x', cx).attr('y', yt - 7).style('font-size', '15px').style('font-weight', 800).style('fill', '#fff').text(txt); });
 const tip = DM.tipFor(el);
 svg.append('g').selectAll('rect').data(items).join('rect').attr('x', (d) => x0(d.k)).attr('width', x0.bandwidth()).attr('y', 0).attr('height', H - MB).attr('fill', 'transparent')
-.on('mousemove', (e, d) => DM.showTip(tip, el, x0(d.k) + x0.bandwidth() / 2, 30, [NS.nom(d.k), 'Forecast: ' + u(d.fc), 'Real: ' + u(d.real), 'Cumplimiento: ' + pt(pct(d)), 'Desviación: ' + sg(d.real - d.fc)]))
+.on('mousemove', (e, d) => DM.showTip(tip, el, x0(d.k) + x0.bandwidth() / 2, 30, [NS.nom(d.k), 'Forecast: ' + u(d.fc), ...(d.deb != null ? ['Deberíamos ir a hoy: ' + u(d.deb)] : []), 'Real: ' + u(d.real), 'Cumplimiento: ' + pt(pct(d)), ...(d.deb > 0 ? ['Real vs. deberíamos ir: ' + pt(d.real / d.deb)] : []), 'Desviación: ' + sg(d.real - d.fc)]))
 .on('mouseleave', () => { tip.hidden = true; });
 };
 // Celdas de una fila: pre() pone las primeras columnas; luego forecast, real, kilos, % y (opcional) desviación.
@@ -2994,7 +3009,8 @@ tile('Cumplimiento del mes', RT.pt(p), 'Desviación: ' + RT.sg(t.real - t.fc) + 
 tile('Total kilos facturados', RT.u(t.kg + t.kgFuera) + ' kg', 'Incluye ' + RT.u(t.kgFuera) + ' kg fuera del forecast'),
 tile('Total facturado', RT.mill(t.vf + t.vfFuera), 'Incluye ' + RT.mill(t.vfFuera) + ' fuera del forecast'));
 });
-dash.draw('rt-canal', (el) => { const s = RT.sel(); if (!s) { DM.fail(el, dash.data('ritmo').status); return; } RT.bars(el, RT.grp(s.R, 'canal').filter((o) => o.fc > 0), 'Forecast vs real por canal'); });
+dash.draw('rt-canal', (el) => { const s = RT.sel(); if (!s) { DM.fail(el, dash.data('ritmo').status); return; } const lg = el.closest('section') && el.closest('section').querySelector('.dm-legend'); if (lg && !lg.querySelector('.rt-sw-deb')) { const sp = document.createElement('span'), sw = document.createElement('span'); sw.className = 'dm-sw rt-sw-deb'; sw.style.cssText = 'background:rgba(12,20,145,0.07);border:1.5px dashed var(--dm-green);box-sizing:border-box'; sp.append(sw, 'Deberíamos ir a hoy'); lg.append(sp); }
+RT.bars(el, RT.grp(s.R, 'canal').filter((o) => o.fc > 0).map((o) => { const q = RT.como(s.mes, [o.k]); return { ...o, deb: q == null ? null : o.fc * q }; }), 'Forecast vs real por canal'); });
 // Tabla 1 · por canal, con "Cómo vamos" en paquetes (9-dic-2026, pedido del usuario): forecast × % de la cuota del canal acumulada hasta ayer.
 // rtQ suma por canal: Σ forecast del canal × cómo vamos del canal; canales sin cuota no suman (si ninguno tiene, '—').
 const rtQ = (R, mes) => { let t = 0, ok = false; d3.rollups(R, (v) => d3.sum(v, (r) => r.fc), (r) => r.canal).forEach(([k, f]) => { const p = RT.como(mes, [k]); if (p != null) { t += f * p; ok = true; } }); return ok ? t : null; };
@@ -3190,6 +3206,6 @@ if (!v.length) { const tr = document.createElement('tr'); const td = document.cr
 </script>
 
 </div>
-<p class="web-foot">Versión web del tablero. Datos actualizados: 16/12/2026 09:45 AM.</p>
+<p class="web-foot">Versión web del tablero. Datos actualizados: 16/12/2026 09:52 AM.</p>
 </body>
 </html>
