@@ -3138,7 +3138,7 @@ const P = pd.data.filter((r) => S.cat === 'Todas' || r.cat === S.cat), cs0 = [..
 const cs = cs0.slice(0, ic + 1), c = cs[cs.length - 1], c0 = cs[cs.length - 2];
 const vis = (r) => (!S.ciudades.length || S.ciudades.includes(r.ciudad)) && (!S.bods.length || S.bods.includes(r.bod)) && (!S.segs.length || S.segs.includes(r.seg));
 const mes = c.slice(0, 7).replace('-', ''), agm = new Map();
-if (ag.status === 'ok') ag.data.forEach((r) => { if (r.mes !== mes) return; const k = (AGB[r.bod] || r.bod) + '|' + r.ref; agm.set(k, (agm.get(k) || 0) + (r.v || 0)); });
+if (ag.status === 'ok') ag.data.forEach((r) => { if (r.mes !== mes) return; const k = ((r.bod === 'DEPT3' && mes >= '202612' ? null : AGB[r.bod]) || r.bod) + '|' + r.ref; /* 17-dic-2026: desde dic-2026 Cali tiene su propia demanda */ agm.set(k, (agm.get(k) || 0) + (r.v || 0)); });
 const byC = d3.group(P, (r) => r.corte), hoy = byC.get(c) || [], ant = new Map((byC.get(c0) || []).map((r) => [r.bod + '|' + r.ref, r]));
 const hist = cs.map((k) => new Map((byC.get(k) || []).map((r) => [r.bod + '|' + r.ref, r])));
 const sopo = new Map(hoy.filter((r) => r.bod === 'DEPT8').map((r) => [r.ref, r]));
@@ -3206,6 +3206,6 @@ if (!v.length) { const tr = document.createElement('tr'); const td = document.cr
 </script>
 
 </div>
-<p class="web-foot">Versión web del tablero. Datos actualizados: 17/12/2026 09:12 AM.</p>
+<p class="web-foot">Versión web del tablero. Datos actualizados: 17/12/2026 09:33 AM.</p>
 </body>
 </html>
