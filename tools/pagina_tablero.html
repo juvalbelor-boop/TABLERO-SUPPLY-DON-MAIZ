@@ -1026,7 +1026,8 @@ svg.append('g').selectAll('rect').data(rows).join('rect').attr('x', (r) => x(r.c
 .on('mouseleave', () => { tip.hidden = true; });
 });
 
-dash.draw('b-' + fam, (el) => { const t = DM.rowsCorte(); const v = t && t.filter((r) => r.fam === fam && r.dem > 0); const dem = v ? d3.sum(v, (r) => r.dem) : 0;
+// 17-dic-2026 (usuario): al sumar varias bodegas, la demanda de la red se cuenta una sola vez (Sopó trae la de toda la red; se usa el forecast propio de cada bodega). Solo Sopó: su demanda de red.
+dash.draw('b-' + fam, (el) => { const t = DM.rowsCorte(); const v = t && t.filter((r) => r.fam === fam && r.dem > 0); const dem = v ? (v.length && v.every((r) => r.bod === 'DEPT8') ? d3.sum(v, (r) => r.dem) : d3.sum(v, (r) => r.fcd)) : 0;
 el.textContent = dem > 0 ? 'Total ' + DM.f1.format(d3.sum(v, (r) => r.inv) / dem) + ' días' : '—'; });
 
 window.IVopen = window.IVopen || new Set();
@@ -1034,7 +1035,7 @@ const drawTop = (tb) => {
 tb.replaceChildren();
 const t = DM.rowsCorte(); if (!t) return;
 const crit = t.filter((r) => r.fam === fam && r.estado === 'CRITICO');
-const refs = d3.rollups(crit, (v) => ({ ref: v[0].ref, desc: v[0].desc, abc: v[0].abc, n: v.length, dias: d3.min(v, (r) => r.dias), inv: d3.sum(v, (r) => r.inv), dem: d3.sum(v, (r) => r.dem),
+const refs = d3.rollups(crit, (v) => ({ ref: v[0].ref, desc: v[0].desc, abc: v[0].abc, n: v.length, dias: d3.min(v, (r) => r.dias), inv: d3.sum(v, (r) => r.inv), dem: (v.length && v.every((r) => r.bod === 'DEPT8') ? d3.sum(v, (r) => r.dem) : d3.sum(v, (r) => r.fcd)),
 ciudades: v.slice().sort((a, b) => a.dias - b.dias || b.dem - a.dem) }), (r) => r.ref).map(([, o]) => o);
 const CUPO = { A: 5, B: 3, C: 3 };
 const sel = ['A', 'B', 'C'].flatMap((c) => refs.filter((r) => r.abc === c).sort((a, b) => a.dias - b.dias || b.dem - a.dem).slice(0, CUPO[c]));
@@ -1065,9 +1066,9 @@ tb.append(ch);
 dash.draw('t-' + fam, drawTop);
 });
 const ivTodas = () => { const t = DM.rowsCorte(); if (!t) return []; const ORD = { A: 0, B: 1, C: 2 }, INF = 1e9;
-return d3.rollups(t.filter((r) => r.estado && r.dem > 0), (v) => { const cd = v.filter((r) => r.dem > 0), dem = d3.sum(cd, (r) => r.dem);
+return d3.rollups(t.filter((r) => r.estado && r.dem > 0), (v) => { const cd = v.filter((r) => r.dem > 0), dem = (cd.length && cd.every((r) => r.bod === 'DEPT8') ? d3.sum(cd, (r) => r.dem) : d3.sum(cd, (r) => r.fcd)); /* 17-dic-2026: demanda de la red una sola vez */
 return { fam: v[0].fam, ref: v[0].ref, desc: v[0].desc, abc: v[0].abc, n: v.filter((r) => r.estado === 'CRITICO').length, dias: cd.length ? d3.min(cd, (r) => r.dias) : null,
-red: dem > 0 ? d3.sum(cd, (r) => r.inv) / dem : null, ex: d3.sum(v, (r) => r.ex), tr: d3.sum(v, (r) => r.tr), inv: d3.sum(v, (r) => r.inv), dem: d3.sum(v, (r) => r.dem),
+red: dem > 0 ? d3.sum(cd, (r) => r.inv) / dem : null, ex: d3.sum(v, (r) => r.ex), tr: d3.sum(v, (r) => r.tr), inv: d3.sum(v, (r) => r.inv), dem,
 ciudades: v.slice().sort((a, b) => (a.dem > 0 ? a.dias : INF) - (b.dem > 0 ? b.dias : INF) || b.dem - a.dem) }; }, (r) => r.fam + '|' + r.ref).map(([, o]) => o)
 .sort((a, b) => (ORD[a.abc] ?? 3) - (ORD[b.abc] ?? 3) || DM_POR_PEDIDO.has(a.ref) - DM_POR_PEDIDO.has(b.ref) || (a.red ?? INF) - (b.red ?? INF) || b.dem - a.dem); };
 dash.draw('iv-todas-n', (el) => { const v = ivTq(ivTodas()); el.textContent = v.length + ' referencias · ' + v.filter((r) => r.n > 0).length + ' con críticos'; });
@@ -2352,7 +2353,7 @@ svg.append('g').selectAll('rect').data(pts).join('rect').attr('x', (p) => x(p.k)
 .on('mouseleave', () => { tip.hidden = true; });
 });
 
-const ppFam = (rows, fam) => { const v = rows.filter((r) => r.fam === fam && r.dem > 0); const dem = d3.sum(v, (r) => r.dem); return dem > 0 ? d3.sum(v, (r) => r.inv) / dem : null; };
+const ppFam = (rows, fam) => { const v = rows.filter((r) => r.fam === fam && r.dem > 0); const dem = (v.length && v.every((r) => r.bod === 'DEPT8') ? d3.sum(v, (r) => r.dem) : d3.sum(v, (r) => r.fcd)); /* 17-dic-2026: demanda de la red una sola vez */ return dem > 0 ? d3.sum(v, (r) => r.inv) / dem : null; };
 dash.draw('pp-dias-fam', (el) => {
 const t = PP.inv(); if (!t) { DM.fail(el, dash.data('puntos').status); return; }
 el.replaceChildren(); if (!t.corte) return;
