@@ -331,6 +331,7 @@ font-size: var(--cds-font-size-caption); color: var(--color-fg); white-space: no
 @media (max-width: 1000px) { .iv-fam-grid { grid-template-columns: 1fr; } }
 .iv-top { max-height: none; }
 .iv-top-t { margin-top: var(--cds-gap-md); }
+.dm-chart.iv-bars { min-height: 0; }
 .iv-top-s { font-size: var(--cds-font-size-caption); font-weight: 400; color: var(--color-fg-muted); margin-left: 6px; }
 .iv-exp { border: 1px solid var(--cds-border); background: var(--color-panel); color: var(--dm-green); border-radius: 5px; width: 22px; height: 22px; line-height: 18px; font-weight: 800; cursor: pointer; padding: 0; font-family: inherit; }
 .iv-exp:hover { background: var(--dm-bg-soft, #EEF0FA); }
@@ -434,10 +435,14 @@ padding: var(--cds-pad-xs) .4rem; border-bottom: 2px solid var(--dm-orange); whi
 <section class="dm-card iv-fam" id="fam-arepas">
 <div class="pp-fam-head"><span class="pp-fam-name">Arepas</span><span class="pp-fam-badge" data-draw="b-AREPAS" data-source="puntos">—</span></div>
 <div class="dm-chart dm-chart-s" data-draw="l-AREPAS" data-source="puntos"></div>
+<h3 class="dm-h2 iv-top-t">Días de inventario por segmento</h3>
+<div class="dm-chart iv-bars" data-draw="sg-AREPAS" data-source="puntos"></div>
 </section>
 <section class="dm-card iv-fam" id="fam-salsas">
 <div class="pp-fam-head"><span class="pp-fam-name">Salsas</span><span class="pp-fam-badge" data-draw="b-SALSAS" data-source="puntos">—</span></div>
 <div class="dm-chart dm-chart-s" data-draw="l-SALSAS" data-source="puntos"></div>
+<h3 class="dm-h2 iv-top-t">Días de inventario por referencia</h3>
+<div class="dm-chart iv-bars" data-draw="sk-SALSAS" data-source="puntos"></div>
 </section>
 <section class="dm-card dm-card-o iv-fam" id="fam-todas">
 <div class="pp-fam-head"><span class="pp-fam-name">Todas las referencias</span><input class="dm-select iv-q" type="search" placeholder="Buscar ref o producto" aria-label="Buscar referencia o producto"><span class="pp-fam-badge" data-draw="iv-todas-n" data-source="puntos">—</span></div>
@@ -3178,9 +3183,40 @@ c(o.acc, 'al-acc' + (o.acc === 'Producir' ? ' al-acc-p' : ' al-acc-t'));
 tb.append(tr); });
 if (!v.length) { const tr = document.createElement('tr'); const td = document.createElement('td'); td.colSpan = 12; td.className = 'lc-c'; td.textContent = 'Sin alertas con estos filtros.'; tr.append(td); tb.append(tr); }
 });
+/* 18-dic-2026 (usuario): debajo de Arepas, días por segmento; debajo de Salsas, días por referencia. Días = Σ inv ÷ Σ fcd (demanda de la red una sola vez; solo Sopó: su dem de red). */
+[['AREPAS', 'sg-AREPAS', (r) => r.seg || 'SIN SEGMENTO', 5, 'var(--iv-arepas)', 'segmento'], ['SALSAS', 'sk-SALSAS', (r) => r.ref, 15, 'var(--iv-salsas)', 'referencia']].forEach(([fam, id, by, META, col, que]) => {
+dash.draw(id, (el) => {
+const d = dash.data('puntos');
+if (d.status !== 'ok') { DM.fail(el, d.status); return; }
+el.replaceChildren();
+const t = DM.rowsCorte(); if (!t) return;
+const items = d3.rollups(t.filter((r) => r.fam === fam && r.dem > 0), (v) => {
+const dem = v.every((r) => r.bod === 'DEPT8') ? d3.sum(v, (r) => r.dem) : d3.sum(v, (r) => r.fcd); const inv = d3.sum(v, (r) => r.inv);
+return { inv, dem, dias: dem > 0 ? inv / dem : null, desc: v[0].desc };
+}, by).map(([k, o]) => ({ k, ...o, name: fam === 'SALSAS' ? k + ' · ' + o.desc : k.charAt(0) + k.slice(1).toLowerCase() })).filter((o) => o.dias != null).sort((a, b) => a.dias - b.dias);
+if (!items.length) { const p = document.createElement('p'); p.className = 'dm-note'; p.textContent = 'Sin datos en este corte.'; el.append(p); return; }
+const W = el.clientWidth, rowH = 36, mt = 24, mb = 6, H = mt + items.length * rowH + mb;
+const svg = d3.select(el).append('svg').attr('width', '100%').attr('viewBox', `0 0 ${W} ${H}`).attr('role', 'img').attr('aria-label', 'Días de inventario de ' + fam.toLowerCase() + ' por ' + que);
+const maxL = W * 0.42, cut = (s) => { let x = s; while (x.length > 4 && DM.textW(svg, x, 'dm-axis-t') > maxL) x = x.slice(0, -2); return x === s ? s : x.trim() + '…'; };
+items.forEach((i) => { i.lab = cut(i.name); });
+const ml = Math.max(...items.map((i) => DM.textW(svg, i.lab, 'dm-axis-t'))) + 12, mr = 52;
+const x = d3.scaleLinear([0, Math.max(META * 1.2, Math.min(d3.max(items, (i) => i.dias), META * 3) * 1.05)], [ml, W - mr]);
+const xc = (v) => x(Math.min(v, x.domain()[1]));
+const y = d3.scaleBand(items.map((i) => i.k), [mt, H - mb]).padding(0.32);
+svg.append('g').selectAll('text').data(items).join('text').attr('class', 'dm-axis-t').attr('text-anchor', 'end').attr('x', ml - 8).attr('y', (i) => y(i.k) + y.bandwidth() / 2).attr('dy', '0.35em').style('fill', 'var(--color-fg)').style('font-weight', 600).text((i) => i.lab);
+svg.append('g').selectAll('rect').data(items).join('rect').attr('x', ml).attr('y', (i) => y(i.k)).attr('height', y.bandwidth()).attr('width', (i) => Math.max(2, xc(i.dias) - ml)).attr('rx', 4).style('fill', (i) => (i.dias < DM.LIM_CRIT ? 'var(--dm-crit)' : col));
+svg.append('g').selectAll('text').data(items).join('text').attr('class', 'dm-val').attr('x', (i) => xc(i.dias) + 6).attr('y', (i) => y(i.k) + y.bandwidth() / 2).attr('dy', '0.35em').text((i) => DM.f1.format(i.dias) + (i.dias > x.domain()[1] ? ' ›' : ''));
+svg.append('line').attr('class', 'dm-ref dm-ref-bad').attr('x1', x(META)).attr('x2', x(META)).attr('y1', mt - 4).attr('y2', H - mb);
+svg.append('text').attr('class', 'dm-reft').attr('text-anchor', 'middle').attr('x', x(META)).attr('y', mt - 10).style('fill', 'var(--dm-crit)').style('font-weight', 700).text('Meta ' + META + ' días');
+const tip = DM.tipFor(el);
+svg.append('g').selectAll('rect').data(items).join('rect').attr('x', 0).attr('width', W).attr('y', (i) => y(i.k) - (y.step() - y.bandwidth()) / 2).attr('height', y.step()).attr('fill', 'transparent')
+.on('mousemove', (e, i) => DM.showTip(tip, el, xc(i.dias), y(i.k), [i.name, 'Días de inventario: ' + DM.fd(i.dias), 'Inventario + tránsito: ' + DM.f0.format(i.inv), 'Demanda diaria: ' + DM.f1.format(i.dem)]))
+.on('mouseleave', () => { tip.hidden = true; });
+});
+});
 </script>
 
 </div>
-<p class="web-foot">Versión web del tablero. Datos actualizados: 18/12/2026 12:59 PM.</p>
+<p class="web-foot">Versión web del tablero. Datos actualizados: 18/12/2026 01:06 PM.</p>
 </body>
 </html>

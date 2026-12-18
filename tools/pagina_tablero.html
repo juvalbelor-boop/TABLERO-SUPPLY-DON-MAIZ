@@ -254,6 +254,7 @@ font-size: var(--cds-font-size-caption); color: var(--color-fg); white-space: no
 @media (max-width: 1000px) { .iv-fam-grid { grid-template-columns: 1fr; } }
 .iv-top { max-height: none; }
 .iv-top-t { margin-top: var(--cds-gap-md); }
+.dm-chart.iv-bars { min-height: 0; }
 .iv-top-s { font-size: var(--cds-font-size-caption); font-weight: 400; color: var(--color-fg-muted); margin-left: 6px; }
 .iv-exp { border: 1px solid var(--cds-border); background: var(--color-panel); color: var(--dm-green); border-radius: 5px; width: 22px; height: 22px; line-height: 18px; font-weight: 800; cursor: pointer; padding: 0; font-family: inherit; }
 .iv-exp:hover { background: var(--dm-bg-soft, #EEF0FA); }
@@ -357,10 +358,14 @@ padding: var(--cds-pad-xs) .4rem; border-bottom: 2px solid var(--dm-orange); whi
 <section class="dm-card iv-fam" id="fam-arepas">
 <div class="pp-fam-head"><span class="pp-fam-name">Arepas</span><span class="pp-fam-badge" data-draw="b-AREPAS" data-source="puntos">—</span></div>
 <div class="dm-chart dm-chart-s" data-draw="l-AREPAS" data-source="puntos"></div>
+<h3 class="dm-h2 iv-top-t">Días de inventario por segmento</h3>
+<div class="dm-chart iv-bars" data-draw="sg-AREPAS" data-source="puntos"></div>
 </section>
 <section class="dm-card iv-fam" id="fam-salsas">
 <div class="pp-fam-head"><span class="pp-fam-name">Salsas</span><span class="pp-fam-badge" data-draw="b-SALSAS" data-source="puntos">—</span></div>
 <div class="dm-chart dm-chart-s" data-draw="l-SALSAS" data-source="puntos"></div>
+<h3 class="dm-h2 iv-top-t">Días de inventario por referencia</h3>
+<div class="dm-chart iv-bars" data-draw="sk-SALSAS" data-source="puntos"></div>
 </section>
 <section class="dm-card dm-card-o iv-fam" id="fam-todas">
 <div class="pp-fam-head"><span class="pp-fam-name">Todas las referencias</span><input class="dm-select iv-q" type="search" placeholder="Buscar ref o producto" aria-label="Buscar referencia o producto"><span class="pp-fam-badge" data-draw="iv-todas-n" data-source="puntos">—</span></div>
