@@ -338,10 +338,10 @@ const pts = d3.rollups(d.data, (v) => d3.sum(v, (r) => +r.dev), (r) => String(r.
 if (!pts.length) return;
 const MC = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
 const DEVC = { 2024: '#B3B3B3', 2025: '#378ADD', 2026: '#0A0F9A' }; /* 18-dic-2026 (usuario): un color por año */
-const W = el.clientWidth, H = 436, ml = 46, mr = 8, mb = 42, bTop = 40, bH = 78;
+const W = el.clientWidth, H = 452, ml = 46, mr = 8, mb = 42, bTop = 40, bH = 78;
 const svg = d3.select(el).append('svg').attr('width', '100%').attr('viewBox', `0 0 ${W} ${H}`).attr('role', 'img').attr('aria-label', 'Devoluciones por mes y porcentaje sobre la venta facturada');
 const x = d3.scaleBand(pts.map((p) => p.k), [ml, W - mr]).padding(0.22);
-const yb = d3.scaleLinear([0, d3.max(pts, (p) => p.dev / 1e6) * 1.1], [H - mb, bTop + bH + 40]).nice();
+const yb = d3.scaleLinear([0, d3.max(pts, (p) => p.dev / 1e6) * 1.1], [H - mb, bTop + bH + 56]).nice();
 const yp = d3.scaleLinear([0, (d3.max(pts, (p) => p.pct || 0) || 0.01) * 1.05], [bTop + bH, bTop + 18]);
 svg.append('rect').attr('x', ml).attr('width', W - ml - mr).attr('y', bTop - 6).attr('height', bH + 14).attr('rx', 6).style('fill', 'var(--dm-bg-soft, #F4F5FB)');
 svg.append('text').attr('class', 'dm-axis-t').attr('x', ml).attr('y', bTop - 14).style('fill', 'var(--dm-orange)').style('font-weight', 700).text('% devolución sobre la venta facturada');
@@ -357,6 +357,15 @@ svg.append('g').selectAll('rect').data(pts).join('rect').attr('x', (p) => x(p.k)
 const fitV = x.step() >= DM.textW(svg, '000', 'dm-val') + 4, fitP = x.step() >= DM.textW(svg, '0,0 %', 'ag-var') + 4;
 const fitV0 = fitV; const fitVs = !fitV0 && x.step() >= DM.textW(svg, '000', 'dm-val') * 0.82 + 1;
 if (fitV0 || fitVs) svg.append('g').selectAll('text').data(pts).join('text').attr('class', 'dm-val').style('font-size', fitV0 ? null : '10.5px').attr('text-anchor', 'middle').attr('x', (p) => x(p.k) + x.bandwidth() / 2).attr('y', (p) => yb(p.dev / 1e6) - 5).text((p) => DM.f0.format(p.dev / 1e6));
+/* 18-dic-2026 (usuario): promedio mes de devolución de cada año (meses con dato del año, como la columna PROM MES del Excel), arriba de las barras de su año */
+d3.groups(pts, (p) => p.k.slice(0, 4)).forEach(([yy, v]) => {
+const avg = d3.mean(v, (p) => p.dev), x0 = x(v[0].k), x1 = x(v[v.length - 1].k) + x.bandwidth(), ya = yb(avg / 1e6);
+svg.append('line').attr('x1', x0).attr('x2', x1).attr('y1', ya).attr('y2', ya).style('stroke', 'var(--color-fg)').style('opacity', 0.7).attr('stroke-width', 1.5).attr('stroke-dasharray', '6 4');
+const opts = ['Promedio mes ' + yy + ': $' + DM.f1.format(avg / 1e6) + ' M', 'Prom. mes $' + DM.f1.format(avg / 1e6) + ' M', '$' + DM.f0.format(avg / 1e6) + ' M'], txt = opts.find((t) => DM.textW(svg, t, 'dm-val') + 22 <= x1 - x0) || opts[2], tw = DM.textW(svg, txt, 'dm-val') + 18, cx = (x0 + x1) / 2, cy = bTop + bH + 26;
+const gp = svg.append('g');
+gp.append('rect').attr('x', cx - tw / 2).attr('y', cy - 11).attr('width', tw).attr('height', 22).attr('rx', 11).style('fill', 'var(--color-panel, #fff)').style('stroke', DEVC[yy] || 'var(--dm-green)').attr('stroke-width', 2);
+gp.append('text').attr('class', 'dm-val').attr('text-anchor', 'middle').attr('x', cx).attr('y', cy).attr('dy', '0.35em').text(txt);
+});
 const lp = pts.filter((p) => p.pct != null);
 svg.append('path').datum(lp).attr('fill', 'none').style('stroke', 'var(--dm-orange)').attr('stroke-width', 2).attr('stroke-linejoin', 'round').attr('d', d3.line((p) => x(p.k) + x.bandwidth() / 2, (p) => yp(p.pct)));
 svg.append('g').selectAll('circle').data(lp).join('circle').attr('cx', (p) => x(p.k) + x.bandwidth() / 2).attr('cy', (p) => yp(p.pct)).attr('r', 3.5).style('fill', 'var(--dm-orange)').style('stroke', 'var(--color-panel)').attr('stroke-width', 1.5);
