@@ -849,6 +849,8 @@ padding: var(--cds-pad-xs) .4rem; border-bottom: 2px solid var(--dm-orange); whi
 <script>
 window.DM = (() => {
 const LIM_CRIT = 3, LIM_SOB = 13, DIAS_MES = 26;
+/* 18-dic-2026 (usuario): diciembre-2026 se divide entre 23 días hábiles; los demás meses, entre 26 */
+const diasMes = (c) => (String(c ?? '').slice(0, 7) === '2026-12' ? 23 : DIAS_MES);
 const ORDER = ['Sopo', 'Bogota', 'Medellin', 'Cali', 'Barranquilla', 'Bucaramanga', 'Eje', 'Ransa', 'Planta', 'Despachos'];
 const NAME = { Sopo: 'Sopó', Bogota: 'Bogotá', Medellin: 'Medellín', Cali: 'Cali', Barranquilla: 'Barranquilla', Bucaramanga: 'Bucaramanga', Eje: 'Eje Cafetero', Ransa: 'Ransa', Planta: 'Planta', Despachos: 'Despachos' };
 const SHORT = { Sopo: 'Sopó', Bogota: 'Bogotá', Medellin: 'Medellín', Cali: 'Cali', Barranquilla: 'B/quilla', Bucaramanga: 'B/manga', Eje: 'Eje', Ransa: 'Ransa', Planta: 'Planta', Despachos: 'Desp.' };
@@ -916,7 +918,7 @@ sincl: new Set(rows.filter((r) => r.seg === 'SIN CLASIFICAR').map((r) => r.ref))
 const byCiudad = (rows) => d3.rollups(rows, (v) => {
 const c = v.filter((r) => r.dem > 0); const dem = d3.sum(c, (r) => r.dem);
 const df = dem > 0 ? d3.sum(c, (r) => r.ex) / dem : null, dt = dem > 0 ? d3.sum(c, (r) => r.tr) / dem : null;
-return { forecast_mes: Math.round(d3.sum(v, (r) => r.fcd) * DIAS_MES), dias_fisico: df, dias_transito: dt, dias: df == null ? null : df + dt };
+return { forecast_mes: Math.round(d3.sum(v, (r) => r.fcd * diasMes(r.corte))), dias_fisico: df, dias_transito: dt, dias: df == null ? null : df + dt };
 }, (r) => r.ciudad).map(([ciudad, o]) => ({ ciudad, ...o })).sort((a, b) => byOrder(a.ciudad, b.ciudad));
 const famCity = (rows, fam) => d3.rollups(rows.filter((r) => r.fam === fam && r.dem > 0), (v) => {
 const a = v.filter((r) => r.abc === 'A'); const demA = d3.sum(a, (r) => r.dem);
