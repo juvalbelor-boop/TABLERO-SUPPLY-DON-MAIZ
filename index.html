@@ -531,7 +531,7 @@ padding: var(--cds-pad-xs) .4rem; border-bottom: 2px solid var(--dm-orange); whi
 <section class="dm-card" id="pp-card-dias"><h2 class="dm-h2">Días de inventario por categoría y ciudad</h2>
 <div class="dm-chart" data-draw="pp-dias-fam" data-source="puntos ventas"></div></section>
 <section class="dm-card dm-card-o" id="pp-card-dev"><h2 class="dm-h2">Devoluciones por mes y % sobre la venta facturada</h2>
-<div class="dm-legend"><span><span class="dm-sw dm-sw-g"></span>Devolución en $ millones</span><span><span class="dm-sw dm-sw-r"></span>% devolución sobre la venta facturada</span><span>* mes en curso</span></div>
+<div class="dm-legend"><span>Devolución en $ millones:</span><span><span class="dm-sw" style="background:#5E8C9A"></span>2024</span><span><span class="dm-sw" style="background:#8A8FD6"></span>2025</span><span><span class="dm-sw" style="background:#0A0F9A"></span>2026</span><span><span class="dm-sw dm-sw-r"></span>% devolución sobre la venta facturada</span><span>* mes en curso</span></div>
 <div class="dm-chart" data-draw="pp-dev" data-source="devoluciones ventas"></div></section>
 <section class="dm-card dm-card-o" id="pp-card-gasto"><h2 class="dm-h2">Gasto logístico: presupuesto, forecast y real</h2>
 <div class="dm-legend"><span><span class="dm-sw" style="background: var(--cds-chart-muted)"></span>Presupuesto</span><span><span class="dm-sw dm-sw-o"></span>Forecast</span><span><span class="dm-sw dm-sw-g"></span>Real</span><span><span class="dm-sw dm-sw-line" style="background: var(--dm-green-dk)"></span>Gasto por tonelada efectiva (franja de arriba)</span></div>
@@ -3229,6 +3229,7 @@ const pts = d3.rollups(d.data, (v) => d3.sum(v, (r) => +r.dev), (r) => String(r.
 .map(([k, dev]) => { const vt = ven.get(k); return { k, dev, vt, pct: vt > 0 ? dev / vt : null, parcial: k === kHoy }; });
 if (!pts.length) return;
 const MC = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
+const DEVC = { 2024: '#5E8C9A', 2025: '#8A8FD6', 2026: '#0A0F9A' }; /* 18-dic-2026 (usuario): un color por año */
 const W = el.clientWidth, H = 436, ml = 46, mr = 8, mb = 42, bTop = 40, bH = 78;
 const svg = d3.select(el).append('svg').attr('width', '100%').attr('viewBox', `0 0 ${W} ${H}`).attr('role', 'img').attr('aria-label', 'Devoluciones por mes y porcentaje sobre la venta facturada');
 const x = d3.scaleBand(pts.map((p) => p.k), [ml, W - mr]).padding(0.22);
@@ -3244,7 +3245,7 @@ const xa = svg.append('g').selectAll('text').data(pts).join('text').attr('class'
 const fitM = x.step() >= DM.textW(svg, 'may', 'dm-axis-t') + 2; /* en pantallas angostas solo el año */
 xa.append('tspan').text((p) => (fitM ? MC[+p.k.slice(4) - 1] + (p.parcial ? '*' : '') : ''));
 xa.filter((p) => p.k.slice(4) === '01' || p === pts[0]).append('tspan').attr('x', (p) => x(p.k) + x.bandwidth() / 2).attr('dy', fitM ? 15 : 0).style('font-weight', 700).style('fill', 'var(--color-fg)').text((p) => p.k.slice(0, 4));
-svg.append('g').selectAll('rect').data(pts).join('rect').attr('x', (p) => x(p.k)).attr('width', x.bandwidth()).attr('y', (p) => yb(p.dev / 1e6)).attr('height', (p) => yb(0) - yb(p.dev / 1e6)).attr('rx', 3).style('fill', 'var(--dm-green)').style('opacity', (p) => (p.parcial ? 0.55 : 1));
+svg.append('g').selectAll('rect').data(pts).join('rect').attr('x', (p) => x(p.k)).attr('width', x.bandwidth()).attr('y', (p) => yb(p.dev / 1e6)).attr('height', (p) => yb(0) - yb(p.dev / 1e6)).attr('rx', 3).style('fill', (p) => DEVC[p.k.slice(0, 4)] || 'var(--dm-green)');
 const fitV = x.step() >= DM.textW(svg, '000', 'dm-val') + 4, fitP = x.step() >= DM.textW(svg, '0,0 %', 'ag-var') + 4;
 if (fitV) svg.append('g').selectAll('text').data(pts).join('text').attr('class', 'dm-val').attr('text-anchor', 'middle').attr('x', (p) => x(p.k) + x.bandwidth() / 2).attr('y', (p) => yb(p.dev / 1e6) - 5).text((p) => DM.f0.format(p.dev / 1e6));
 const lp = pts.filter((p) => p.pct != null);
@@ -3259,6 +3260,6 @@ svg.append('g').selectAll('rect').data(pts).join('rect').attr('x', (p) => x(p.k)
 </script>
 
 </div>
-<p class="web-foot">Versión web del tablero. Datos actualizados: 18/12/2026 01:15 PM.</p>
+<p class="web-foot">Versión web del tablero. Datos actualizados: 18/12/2026 01:20 PM.</p>
 </body>
 </html>
