@@ -324,7 +324,7 @@ font-size: var(--cds-font-size-caption); color: var(--color-fg); white-space: no
 .iv-todas-box { overflow-x: hidden; } .iv-todas-box .lc-table { font-size: 12px; }
 .iv-todas-box td { white-space: normal; overflow-wrap: anywhere; padding: 7px 4px; } .iv-todas-box th { padding: 9px 4px; font-size: 11px; white-space: normal; }
 .iv-todas-box td.lc-n { white-space: nowrap; overflow-wrap: normal; } .iv-todas-box td:first-child, .iv-todas-box th:first-child { padding-left: 8px; }
-.iv-fam-grid { display: grid; gap: var(--cds-gap-lg); grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: stretch; }
+.iv-fam-grid { display: grid; gap: var(--cds-gap-lg); grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: stretch; }
 #fam-todas { grid-column: 1 / -1; }
 .iv-fam .iv-top .dm-table { font-size: 12px; } .iv-fam .iv-top .dm-table th, .iv-fam .iv-top .dm-table td { padding: 6px 3px; } .iv-fam .iv-top .dm-table th { font-size: 11px; white-space: normal; }
 .iv-fam .iv-top-s { display: block; }
@@ -427,45 +427,17 @@ padding: var(--cds-pad-xs) .4rem; border-bottom: 2px solid var(--dm-orange); whi
 <div class="dm-legend">
 <span><span class="dm-sw dm-sw-line dm-sw-g"></span>Días de la familia (inventario + tránsito)</span>
 
-<span>Línea roja punteada: meta de días de la familia (arepas y empanadas 5, salsas 15)</span>
+<span>Línea roja punteada: meta de días de la familia (arepas 5, salsas 15)</span>
 </div>
 
 <div class="iv-fam-grid">
 <section class="dm-card iv-fam" id="fam-arepas">
 <div class="pp-fam-head"><span class="pp-fam-name">Arepas</span><span class="pp-fam-badge" data-draw="b-AREPAS" data-source="puntos">—</span></div>
 <div class="dm-chart dm-chart-s" data-draw="l-AREPAS" data-source="puntos"></div>
-<h3 class="dm-h2 iv-top-t">Top 11 referencias críticas <span class="iv-top-s">5 tipo A · 3 tipo B · 3 tipo C · menos días primero</span></h3>
-<div class="dm-tablebox iv-top">
-<table class="dm-table" data-source="puntos">
-<thead><tr><th></th><th>Ref</th><th>Producto</th><th>ABC</th><th class="dm-num" title="Ciudades críticas">Ciu. crít.</th><th class="dm-num" title="Días (mín.)">Días mín.</th><th class="dm-num">Inv+tr</th><th class="dm-num">Dem/día</th></tr></thead>
-<tbody data-draw="t-AREPAS"></tbody>
-</table>
-</div>
-<p class="dm-note" data-empty="AREPAS" hidden>Sin casos críticos en este corte.</p>
 </section>
 <section class="dm-card iv-fam" id="fam-salsas">
 <div class="pp-fam-head"><span class="pp-fam-name">Salsas</span><span class="pp-fam-badge" data-draw="b-SALSAS" data-source="puntos">—</span></div>
 <div class="dm-chart dm-chart-s" data-draw="l-SALSAS" data-source="puntos"></div>
-<h3 class="dm-h2 iv-top-t">Top 11 referencias críticas <span class="iv-top-s">5 tipo A · 3 tipo B · 3 tipo C · menos días primero</span></h3>
-<div class="dm-tablebox iv-top">
-<table class="dm-table" data-source="puntos">
-<thead><tr><th></th><th>Ref</th><th>Producto</th><th>ABC</th><th class="dm-num" title="Ciudades críticas">Ciu. crít.</th><th class="dm-num" title="Días (mín.)">Días mín.</th><th class="dm-num">Inv+tr</th><th class="dm-num">Dem/día</th></tr></thead>
-<tbody data-draw="t-SALSAS"></tbody>
-</table>
-</div>
-<p class="dm-note" data-empty="SALSAS" hidden>Sin casos críticos en este corte.</p>
-</section>
-<section class="dm-card iv-fam" id="fam-empanadas">
-<div class="pp-fam-head"><span class="pp-fam-name">Empanadas</span><span class="pp-fam-badge" data-draw="b-EMPANADAS" data-source="puntos">—</span></div>
-<div class="dm-chart dm-chart-s" data-draw="l-EMPANADAS" data-source="puntos"></div>
-<h3 class="dm-h2 iv-top-t">Top 11 referencias críticas <span class="iv-top-s">5 tipo A · 3 tipo B · 3 tipo C · menos días primero</span></h3>
-<div class="dm-tablebox iv-top">
-<table class="dm-table" data-source="puntos">
-<thead><tr><th></th><th>Ref</th><th>Producto</th><th>ABC</th><th class="dm-num" title="Ciudades críticas">Ciu. crít.</th><th class="dm-num" title="Días (mín.)">Días mín.</th><th class="dm-num">Inv+tr</th><th class="dm-num">Dem/día</th></tr></thead>
-<tbody data-draw="t-EMPANADAS"></tbody>
-</table>
-</div>
-<p class="dm-note" data-empty="EMPANADAS" hidden>Sin casos críticos en este corte.</p>
 </section>
 <section class="dm-card dm-card-o iv-fam" id="fam-todas">
 <div class="pp-fam-head"><span class="pp-fam-name">Todas las referencias</span><input class="dm-select iv-q" type="search" placeholder="Buscar ref o producto" aria-label="Buscar referencia o producto"><span class="pp-fam-badge" data-draw="iv-todas-n" data-source="puntos">—</span></div>
@@ -3209,6 +3181,6 @@ if (!v.length) { const tr = document.createElement('tr'); const td = document.cr
 </script>
 
 </div>
-<p class="web-foot">Versión web del tablero. Datos actualizados: 18/12/2026 12:37 PM.</p>
+<p class="web-foot">Versión web del tablero. Datos actualizados: 18/12/2026 12:59 PM.</p>
 </body>
 </html>
