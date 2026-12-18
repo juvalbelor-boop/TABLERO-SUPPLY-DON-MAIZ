@@ -3242,16 +3242,19 @@ svg.append('text').attr('class', 'dm-axis-t').attr('x', 4).attr('y', yb.range()[
 const yr = pts.filter((p, i) => i > 0 && p.k.slice(4) === '01');
 svg.append('g').selectAll('line').data(yr).join('line').attr('x1', (p) => x(p.k) - x.step() * x.paddingInner() / 2).attr('x2', (p) => x(p.k) - x.step() * x.paddingInner() / 2).attr('y1', bTop - 6).attr('y2', H - mb + 30).style('stroke', 'var(--cds-chart-axis)').attr('stroke-dasharray', '3 3');
 const xa = svg.append('g').selectAll('text').data(pts).join('text').attr('class', 'dm-axis-t').attr('text-anchor', 'middle').attr('x', (p) => x(p.k) + x.bandwidth() / 2).attr('y', H - mb + 16);
-const fitM = x.step() >= DM.textW(svg, 'may', 'dm-axis-t') + 2; /* en pantallas angostas solo el año */
-xa.append('tspan').text((p) => (fitM ? MC[+p.k.slice(4) - 1] + (p.parcial ? '*' : '') : ''));
+const fitM0 = x.step() >= DM.textW(svg, 'may', 'dm-axis-t') + 2, fitM = fitM0 || x.step() >= DM.textW(svg, 'may', 'dm-axis-t') * 0.85 + 1; /* en pantallas angostas solo el año */
+xa.append('tspan').style('font-size', fitM0 ? null : '10.5px').text((p) => (fitM ? MC[+p.k.slice(4) - 1] + (p.parcial ? '*' : '') : ''));
 xa.filter((p) => p.k.slice(4) === '01' || p === pts[0]).append('tspan').attr('x', (p) => x(p.k) + x.bandwidth() / 2).attr('dy', fitM ? 15 : 0).style('font-weight', 700).style('fill', 'var(--color-fg)').text((p) => p.k.slice(0, 4));
 svg.append('g').selectAll('rect').data(pts).join('rect').attr('x', (p) => x(p.k)).attr('width', x.bandwidth()).attr('y', (p) => yb(p.dev / 1e6)).attr('height', (p) => yb(0) - yb(p.dev / 1e6)).attr('rx', 3).style('fill', (p) => DEVC[p.k.slice(0, 4)] || 'var(--dm-green)');
 const fitV = x.step() >= DM.textW(svg, '000', 'dm-val') + 4, fitP = x.step() >= DM.textW(svg, '0,0 %', 'ag-var') + 4;
-if (fitV) svg.append('g').selectAll('text').data(pts).join('text').attr('class', 'dm-val').attr('text-anchor', 'middle').attr('x', (p) => x(p.k) + x.bandwidth() / 2).attr('y', (p) => yb(p.dev / 1e6) - 5).text((p) => DM.f0.format(p.dev / 1e6));
+const fitV0 = fitV; const fitVs = !fitV0 && x.step() >= DM.textW(svg, '000', 'dm-val') * 0.82 + 1;
+if (fitV0 || fitVs) svg.append('g').selectAll('text').data(pts).join('text').attr('class', 'dm-val').style('font-size', fitV0 ? null : '10.5px').attr('text-anchor', 'middle').attr('x', (p) => x(p.k) + x.bandwidth() / 2).attr('y', (p) => yb(p.dev / 1e6) - 5).text((p) => DM.f0.format(p.dev / 1e6));
 const lp = pts.filter((p) => p.pct != null);
 svg.append('path').datum(lp).attr('fill', 'none').style('stroke', 'var(--dm-orange)').attr('stroke-width', 2).attr('stroke-linejoin', 'round').attr('d', d3.line((p) => x(p.k) + x.bandwidth() / 2, (p) => yp(p.pct)));
 svg.append('g').selectAll('circle').data(lp).join('circle').attr('cx', (p) => x(p.k) + x.bandwidth() / 2).attr('cy', (p) => yp(p.pct)).attr('r', 3.5).style('fill', 'var(--dm-orange)').style('stroke', 'var(--color-panel)').attr('stroke-width', 1.5);
-svg.append('g').selectAll('text').data(fitP ? lp : lp.slice(-1)).join('text').attr('class', 'ag-var dm-halo').attr('text-anchor', 'middle').attr('x', (p) => x(p.k) + x.bandwidth() / 2).attr('y', (p) => yp(p.pct) - 8).text((p) => DM.f1.format(p.pct * 100) + ' %');
+/* 18-dic-2026: en pantallas medianas (p. ej. 1366 px) el % va más pequeño y sin espacio para que se vean todos; solo en celular queda el último */
+const fitS = !fitP && x.step() >= DM.textW(svg, '0,0%', 'ag-var') * 0.82 + 1;
+svg.append('g').selectAll('text').data(fitP || fitS ? lp : lp.slice(-1)).join('text').attr('class', 'ag-var dm-halo').style('font-size', fitS ? '10.5px' : null).attr('text-anchor', 'middle').attr('x', (p) => x(p.k) + x.bandwidth() / 2).attr('y', (p) => yp(p.pct) - 8).text((p) => DM.f1.format(p.pct * 100) + (fitS ? '%' : ' %'));
 const tip = DM.tipFor(el), mTxt = (k) => MC[+k.slice(4) - 1] + ' ' + k.slice(0, 4);
 svg.append('g').selectAll('rect').data(pts).join('rect').attr('x', (p) => x(p.k) - x.step() * x.paddingInner() / 2).attr('width', x.step()).attr('y', bTop - 6).attr('height', H - mb - bTop + 6).attr('fill', 'transparent')
 .on('mousemove', (e, p) => DM.showTip(tip, el, x(p.k) + x.bandwidth() / 2, yb(p.dev / 1e6), [mTxt(p.k) + (p.parcial ? ' (mes en curso)' : ''), 'Devolución: $' + DM.f0.format(p.dev), 'Venta facturada: ' + (p.vt != null ? '$' + DM.f0.format(p.vt) : 'sin dato'), '% devolución: ' + (p.pct != null ? DM.f1.format(p.pct * 100) + ' %' : '—')]))
@@ -3260,6 +3263,6 @@ svg.append('g').selectAll('rect').data(pts).join('rect').attr('x', (p) => x(p.k)
 </script>
 
 </div>
-<p class="web-foot">Versión web del tablero. Datos actualizados: 18/12/2026 01:23 PM.</p>
+<p class="web-foot">Versión web del tablero. Datos actualizados: 18/12/2026 01:30 PM.</p>
 </body>
 </html>
