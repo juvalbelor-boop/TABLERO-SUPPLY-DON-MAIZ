@@ -531,7 +531,7 @@ padding: var(--cds-pad-xs) .4rem; border-bottom: 2px solid var(--dm-orange); whi
 <section class="dm-card" id="pp-card-dias"><h2 class="dm-h2">Días de inventario por categoría y ciudad</h2>
 <div class="dm-chart" data-draw="pp-dias-fam" data-source="puntos ventas"></div></section>
 <section class="dm-card dm-card-o" id="pp-card-dev"><h2 class="dm-h2">Devoluciones por mes y % sobre la venta facturada</h2>
-<div class="dm-legend"><span>Devolución en $ millones:</span><span><span class="dm-sw" style="background:#5E8C9A"></span>2024</span><span><span class="dm-sw" style="background:#8A8FD6"></span>2025</span><span><span class="dm-sw" style="background:#0A0F9A"></span>2026</span><span><span class="dm-sw dm-sw-r"></span>% devolución sobre la venta facturada</span><span>* mes en curso</span></div>
+<div class="dm-legend"><span>Devolución en $ millones:</span><span><span class="dm-sw" style="background:#B3B3B3"></span>2024</span><span><span class="dm-sw" style="background:#378ADD"></span>2025</span><span><span class="dm-sw" style="background:#0A0F9A"></span>2026</span><span><span class="dm-sw dm-sw-r"></span>% devolución sobre la venta facturada</span><span>* mes en curso</span></div>
 <div class="dm-chart" data-draw="pp-dev" data-source="devoluciones ventas"></div></section>
 <section class="dm-card dm-card-o" id="pp-card-gasto"><h2 class="dm-h2">Gasto logístico: presupuesto, forecast y real</h2>
 <div class="dm-legend"><span><span class="dm-sw" style="background: var(--cds-chart-muted)"></span>Presupuesto</span><span><span class="dm-sw dm-sw-o"></span>Forecast</span><span><span class="dm-sw dm-sw-g"></span>Real</span><span><span class="dm-sw dm-sw-line" style="background: var(--dm-green-dk)"></span>Gasto por tonelada efectiva (franja de arriba)</span></div>
@@ -3229,7 +3229,7 @@ const pts = d3.rollups(d.data, (v) => d3.sum(v, (r) => +r.dev), (r) => String(r.
 .map(([k, dev]) => { const vt = ven.get(k); return { k, dev, vt, pct: vt > 0 ? dev / vt : null, parcial: k === kHoy }; });
 if (!pts.length) return;
 const MC = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
-const DEVC = { 2024: '#5E8C9A', 2025: '#8A8FD6', 2026: '#0A0F9A' }; /* 18-dic-2026 (usuario): un color por año */
+const DEVC = { 2024: '#B3B3B3', 2025: '#378ADD', 2026: '#0A0F9A' }; /* 18-dic-2026 (usuario): un color por año */
 const W = el.clientWidth, H = 436, ml = 46, mr = 8, mb = 42, bTop = 40, bH = 78;
 const svg = d3.select(el).append('svg').attr('width', '100%').attr('viewBox', `0 0 ${W} ${H}`).attr('role', 'img').attr('aria-label', 'Devoluciones por mes y porcentaje sobre la venta facturada');
 const x = d3.scaleBand(pts.map((p) => p.k), [ml, W - mr]).padding(0.22);
@@ -3260,6 +3260,6 @@ svg.append('g').selectAll('rect').data(pts).join('rect').attr('x', (p) => x(p.k)
 </script>
 
 </div>
-<p class="web-foot">Versión web del tablero. Datos actualizados: 18/12/2026 01:20 PM.</p>
+<p class="web-foot">Versión web del tablero. Datos actualizados: 18/12/2026 01:23 PM.</p>
 </body>
 </html>

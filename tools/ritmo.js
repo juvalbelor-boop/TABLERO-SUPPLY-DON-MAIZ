@@ -337,7 +337,7 @@ const pts = d3.rollups(d.data, (v) => d3.sum(v, (r) => +r.dev), (r) => String(r.
 .map(([k, dev]) => { const vt = ven.get(k); return { k, dev, vt, pct: vt > 0 ? dev / vt : null, parcial: k === kHoy }; });
 if (!pts.length) return;
 const MC = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
-const DEVC = { 2024: '#5E8C9A', 2025: '#8A8FD6', 2026: '#0A0F9A' }; /* 18-dic-2026 (usuario): un color por año */
+const DEVC = { 2024: '#B3B3B3', 2025: '#378ADD', 2026: '#0A0F9A' }; /* 18-dic-2026 (usuario): un color por año */
 const W = el.clientWidth, H = 436, ml = 46, mr = 8, mb = 42, bTop = 40, bH = 78;
 const svg = d3.select(el).append('svg').attr('width', '100%').attr('viewBox', `0 0 ${W} ${H}`).attr('role', 'img').attr('aria-label', 'Devoluciones por mes y porcentaje sobre la venta facturada');
 const x = d3.scaleBand(pts.map((p) => p.k), [ml, W - mr]).padding(0.22);
