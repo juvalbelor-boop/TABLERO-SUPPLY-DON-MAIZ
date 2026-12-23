@@ -379,3 +379,37 @@ svg.append('g').selectAll('rect').data(pts).join('rect').attr('x', (p) => x(p.k)
 .on('mousemove', (e, p) => DM.showTip(tip, el, x(p.k) + x.bandwidth() / 2, yb(p.dev / 1e6), [mTxt(p.k) + (p.parcial ? ' (mes en curso)' : ''), 'Devolución: $' + DM.f0.format(p.dev), 'Venta facturada: ' + (p.vt != null ? '$' + DM.f0.format(p.vt) : 'sin dato'), '% devolución: ' + (p.pct != null ? DM.f1.format(p.pct * 100) + ' %' : '—')]))
 .on('mouseleave', () => { tip.hidden = true; });
 });
+/* 23-dic-2026 (usuario): programación de la semana por referencia, día y turno (OTIF hoja DIAS; real de SIESA), al final de MPS. Semana: la elegida en MPS si tiene programación, si no la última cargada. Respeta día, categoría, horno y mercado de MPS. */
+(() => {
+const PRG = () => { const d = dash.data('programa'); return d.status === 'ok' && Array.isArray(d.data) ? d.data : null; };
+const selP = () => {
+const rs = PRG() || [], ws = [...new Set(rs.map((r) => r.s))].sort(), p = dash.params(), s = MO.sel('mps_');
+const w = p.mps_sem && ws.includes(p.mps_sem) ? p.mps_sem : ws[ws.length - 1];
+const exp = (r) => (/^[A-Za-z]/.test(String(r.ref || '').trim()) ? 'exp' : 'nal');
+return { w, rs: rs.filter((r) => r.s === w && (!s.dia || r.dia === s.dia) && (!s.cat || r.cat === s.cat) && (!s.horno || r.horno === s.horno) && (!s.ori || exp(r) === s.ori)) };
+};
+const COL = { Cumplido: ['lc-ok'], Corto: ['lc-warn'], 'En curso': ['lc-warn'], 'No hecho': [''], Pendiente: ['', '#E4E6F2', '#2E3163'], 'No programado': ['', '#B8BBDF', '#1C1F5C'] };
+dash.draw('mps-prog-n', (el) => {
+const d = dash.data('programa'); if (d.status !== 'ok') { el.textContent = 'Sin programación cargada.'; return; }
+const { w, rs } = selP(); if (!w) { el.textContent = 'Sin programación cargada.'; return; }
+const sum = (f) => rs.reduce((a, r) => a + (+r[f] || 0), 0), ult = (PRG() || []).filter((r) => r.real > 0).map((r) => r.f).sort().pop();
+const fin = rs.map((r) => r.f).sort().pop() || w;
+el.textContent = 'Semana del ' + DM.fDay(w) + ' al ' + DM.fDay(fin) + ' · programado ' + DM.f0.format(sum('prog')) + ' · producido ' + DM.f0.format(sum('real')) + ' · falta por producir ' + DM.f0.format(sum('falt')) + ' paquetes. Real según SIESA hasta el ' + (ult ? DM.fDay(ult) : '—') + '; lo que no tiene reporte sale como pendiente.';
+});
+dash.draw('mps-prog', (tb) => {
+tb.replaceChildren(); if (!PRG()) return;
+const { rs } = selP();
+if (!rs.length) { const tr = document.createElement('tr'), td = document.createElement('td'); td.colSpan = 9; td.className = 'lc-c'; td.textContent = 'Sin programación con estos filtros.'; tr.append(td); tb.append(tr); return; }
+let prev = '';
+rs.forEach((o) => {
+const tr = document.createElement('tr'); tr.className = 'lc-row';
+const c = (t, cls) => { const td = document.createElement('td'); if (cls) td.className = cls; td.textContent = t; tr.append(td); return td; };
+const dl = o.f !== prev ? String(o.dia).slice(0, 3) + ' ' + DM.fDay(o.f) : ''; prev = o.f;
+c(dl, 'lc-city'); c(o.turno); c(String(o.horno).replace(/^Horno\s+/i, 'H')); c(o.ref, 'lc-ref'); const d = c(o.desc); d.title = o.desc;
+c(o.prog ? DM.f0.format(o.prog) : '—', 'lc-n'); c(o.real ? DM.f0.format(o.real) : '—', 'lc-n'); c(DM.f0.format(o.falt), 'lc-n');
+const td = c(''), p = document.createElement('span'), k = COL[o.estado] || [''];
+p.className = 'lc-pill' + (k[0] ? ' ' + k[0] : ''); if (k[1]) { p.style.background = k[1]; p.style.color = k[2]; } p.textContent = o.estado; p.style.whiteSpace = 'nowrap'; td.append(p);
+tb.append(tr);
+});
+});
+})();
