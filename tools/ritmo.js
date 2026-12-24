@@ -394,7 +394,7 @@ const d = dash.data('programa'); if (d.status !== 'ok') { el.textContent = 'Sin 
 const { w, rs } = selP(); if (!w) { el.textContent = 'Sin programación cargada.'; return; }
 const sum = (f) => rs.reduce((a, r) => a + (+r[f] || 0), 0), ult = (PRG() || []).filter((r) => r.real > 0).map((r) => r.f).sort().pop();
 const fin = rs.map((r) => r.f).sort().pop() || w;
-el.textContent = 'Semana del ' + DM.fDay(w) + ' al ' + DM.fDay(fin) + ' · programado ' + DM.f0.format(sum('prog')) + ' · producido ' + DM.f0.format(sum('real')) + ' · falta por producir ' + DM.f0.format(sum('falt')) + ' paquetes. Real según SIESA hasta el ' + (ult ? DM.fDay(ult) : '—') + '; lo que no tiene reporte sale como pendiente.';
+el.textContent = 'Semana del ' + DM.fDay(w) + ' al ' + DM.fDay(fin) + ' · programado ' + DM.f0.format(sum('prog')) + ' · producido ' + DM.f0.format(sum('real')) + ' · falta por producir ' + DM.f0.format(sum('falt')) + ' paquetes. La noche cuenta en el día en que empieza (10 p. m.). Real según SIESA hasta el ' + (ult ? DM.fDay(ult) : '—') + '; lo que no tiene reporte sale como pendiente.';
 });
 dash.draw('mps-prog', (tb) => {
 tb.replaceChildren(); if (!PRG()) return;

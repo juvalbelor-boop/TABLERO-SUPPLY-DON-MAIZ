@@ -8,6 +8,10 @@ Lee del OTIF (copia, solo lectura):
 Real de un renglón = Cant. Completa de SIESA del mismo día, referencia y turno (todas las órdenes y hornos de ese
 turno). Lo que SIESA tiene y DIAS no tenía programado sale como "No programado".
 
+Noches (regla del usuario, 23-dic-2026): la noche se cuenta en el día en que EMPIEZA (la que planta, SIESA y DIAS fechan
+el martes, de 10 p. m. del lunes a 6 a. m. del martes, es del lunes). Se corre un día hacia atrás, en el plan y en el real; la
+noche que fechan el lunes (empieza el domingo) queda en el domingo, en la semana anterior.
+
 Estado: día ya pasado → Cumplido (real ≥ programado), Corto (real < programado) o No hecho (real 0);
 día de hoy → En curso (con real) o Pendiente; días que vienen, o sin reporte de SIESA todavía → Pendiente.
 Validación: la suma de los turnos de cada fila de DIAS debe dar su TOTAL PQTES PROGRAMADOS, y el real del archivo
@@ -43,41 +47,51 @@ def ref(v):
     s = str(v).strip() if v is not None else ''
     return s[:-2] if s.endswith('.0') else s
 
-def horno(v):
+def menos1(f):
+    return (dt.date.fromisoformat(f) - dt.timedelta(days=1)).isoformat()
+
+def lunes(f):
+    d = dt.date.fromisoformat(f); return (d - dt.timedelta(days=d.weekday())).isoformat()
+
+def horno(v, linea=None):
     s = str(v or '').strip()
-    return s.title() if s else ''
+    if s.upper().startswith(('HORNO', 'LINEA', 'LÍNEA', 'SALSA')): return s.title()
+    l = str(linea or '').strip().upper()   # DIAS: LINEA 'H2' cuando la orden aún no existe en SIESA
+    if l[:1] == 'H' and l[1:].isdigit(): return 'Horno ' + l[1:]
+    return l.title() if l else s.title()
 
 wb = openpyxl.load_workbook(a.otif, read_only=True, data_only=True)
 dias = [r for r in wb['DIAS'].iter_rows(min_row=2, values_only=True) if r and fecha(r[0])]
 siesa = [r for r in wb['SIESA'].iter_rows(min_row=2, values_only=True) if r and r[0] and fecha(r[2])]
 
-semanas = sorted({fecha(r[17]) for r in dias if fecha(r[17])})[-a.semanas:]
+semanas = sorted({lunes(fecha(r[0])) for r in dias if fecha(r[0])} | {lunes(menos1(fecha(r[0]))) for r in dias if fecha(r[0]) and num(r[6]) > 0})[-a.semanas:]
 errores = []
 filas = []
 plan_keys = set()
 for r in dias:
-    s = fecha(r[17])
-    if s not in semanas: continue
-    f = fecha(r[0]); rf = ref(r[2]); tot = num(r[4])
+    f0 = fecha(r[0]); rf = ref(r[2]); tot = num(r[4])
+    if lunes(f0) not in semanas and lunes(menos1(f0)) not in semanas: continue
     suma = sum(num(r[c]) for _, c, _ in TURNOS)
     if abs(suma - tot) > 0.5:
         errores.append(f'DIAS {f} {r[1]} {rf}: turnos {suma:.0f} ≠ total {tot:.0f}')
     for nombre, c, cod in TURNOS:
         q = num(r[c])
         if q <= 0: continue
-        filas.append({'s': s, 'f': f, 'dia': r[35] or DIAS_SEM[dt.date.fromisoformat(f).weekday()], 'turno': nombre,
-                      'horno': horno(r[19]) or horno(r[1]), 'ref': rf, 'desc': str(r[3] or '').strip(), 'seg': str(r[18] or '').strip(),
+        f = menos1(f0) if nombre == 'Noche' else f0; s = lunes(f)
+        if s not in semanas: continue
+        filas.append({'s': s, 'f': f, 'dia': DIAS_SEM[dt.date.fromisoformat(f).weekday()], 'turno': nombre,
+                      'horno': horno(r[19], r[1]), 'ref': rf, 'desc': str(r[3] or '').strip(), 'seg': str(r[18] or '').strip(),
                       'cat': str(r[34] or '').strip(), 'prog': q})
         plan_keys.add((f, rf, nombre))
 
 real = collections.defaultdict(float); info = {}
 for r in siesa:
-    s = fecha(r[21])
+    tu = TURNO_DE.get(str(r[16] or '').strip().upper(), 'Sin turno'); f = menos1(fecha(r[2])) if tu == 'Noche' else fecha(r[2]); s = lunes(f)
     if s not in semanas: continue
-    k = (fecha(r[2]), ref(r[1]), TURNO_DE.get(str(r[16] or '').strip().upper(), 'Sin turno'))
+    k = (f, ref(r[1]), tu)
     real[k] += num(r[7])
     info.setdefault(k, {'s': s, 'horno': horno(r[5]), 'desc': str(r[4] or '').split(' ', 1)[-1].strip(), 'seg': str(r[23] or '').strip(),
-                        'cat': str(r[25] or '').strip(), 'dia': r[26]})
+                        'cat': str(r[25] or '').strip(), 'dia': DIAS_SEM[dt.date.fromisoformat(f).weekday()]})
 
 # reparte el real de un turno entre los renglones del plan de ese turno (cuando hay dos hornos con la misma ref)
 cuenta = collections.Counter((x['f'], x['ref'], x['turno']) for x in filas)
@@ -93,10 +107,11 @@ for k, v in real.items():
                   'ref': k[1], 'desc': i['desc'], 'seg': i['seg'], 'cat': i['cat'], 'prog': 0.0, 'real': round(v, 2)})
 
 SIESA_HASTA = max((fecha(r[2]) for r in siesa), default='')
+rep = lambda x: (dt.date.fromisoformat(x['f']) + dt.timedelta(days=1)).isoformat() if x['turno'] == 'Noche' else x['f']
 for x in filas:
     x['falt'] = round(max(x['prog'] - x['real'], 0.0), 2)
     if x['prog'] == 0: x['estado'] = 'No programado'
-    elif x['f'] > HOY or (x['f'] > SIESA_HASTA and x['real'] <= 0): x['estado'] = 'Pendiente'  # sin reporte de Siesa todavía
+    elif x['f'] > HOY or (rep(x) > SIESA_HASTA and x['real'] <= 0): x['estado'] = 'Pendiente'  # sin reporte de Siesa todavía (la noche se reporta el día siguiente)
     elif x['f'] == HOY: x['estado'] = 'En curso' if x['real'] > 0 else 'Pendiente'
     elif x['real'] >= x['prog']: x['estado'] = 'Cumplido'
     elif x['real'] <= 0: x['estado'] = 'No hecho'
@@ -106,7 +121,7 @@ orden = {'Noche': 0, 'Mañana': 1, 'Tarde': 2, 'Sin turno': 3}
 filas.sort(key=lambda x: (x['f'], orden.get(x['turno'], 9), x['horno'], x['ref']))
 
 # validación del real contra SIESA
-tot_siesa = sum(num(r[7]) for r in siesa if fecha(r[21]) in semanas)
+tot_siesa = sum(num(r[7]) for r in siesa if lunes(menos1(fecha(r[2])) if TURNO_DE.get(str(r[16] or '').strip().upper()) == 'Noche' else fecha(r[2])) in semanas)
 tot_real = sum(x['real'] for x in filas)
 if abs(tot_siesa - tot_real) > 1:
     errores.append(f'real {tot_real:,.0f} ≠ SIESA {tot_siesa:,.0f}')
