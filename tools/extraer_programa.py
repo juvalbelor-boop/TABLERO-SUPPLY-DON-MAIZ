@@ -117,7 +117,7 @@ for x in filas:
     elif x['real'] <= 0: x['estado'] = 'No hecho'
     else: x['estado'] = 'Corto'
 
-orden = {'Noche': 0, 'Mañana': 1, 'Tarde': 2, 'Sin turno': 3}
+orden = {'Mañana': 0, 'Tarde': 1, 'Noche': 2, 'Sin turno': 3}  # la noche empieza a las 10 p. m.: va al final del día
 filas.sort(key=lambda x: (x['f'], orden.get(x['turno'], 9), x['horno'], x['ref']))
 
 # validación del real contra SIESA
