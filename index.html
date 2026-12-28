@@ -3286,7 +3286,7 @@ svg.append('g').selectAll('rect').data(pts).join('rect').attr('x', (p) => x(p.k)
 const PRG = () => { const d = dash.data('programa'); return d.status === 'ok' && Array.isArray(d.data) ? d.data : null; };
 const selP = () => {
 const rs = PRG() || [], ws = [...new Set(rs.map((r) => r.s))].sort(), p = dash.params(), s = MO.sel('mps_');
-const w = p.mps_sem && ws.includes(p.mps_sem) ? p.mps_sem : ws[ws.length - 1];
+const w = s && ws.includes(s.w) ? s.w : (p.mps_sem && ws.includes(p.mps_sem) ? p.mps_sem : ws[ws.length - 1]);
 const exp = (r) => (/^[A-Za-z]/.test(String(r.ref || '').trim()) ? 'exp' : 'nal');
 return { w, rs: rs.filter((r) => r.s === w && (!s.dia || r.dia === s.dia) && (!s.cat || r.cat === s.cat) && (!s.horno || r.horno === s.horno) && (!s.ori || exp(r) === s.ori)) };
 };
