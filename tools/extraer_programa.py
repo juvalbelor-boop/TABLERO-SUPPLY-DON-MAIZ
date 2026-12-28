@@ -20,7 +20,7 @@ debe ser igual a la Cant. Completa de SIESA de esas semanas.
 Uso: python -I extraer_programa.py OTIF.xlsx SALIDA/ [--hoy AAAA-MM-DD] [--semanas N]
      → programa.json (últimas N semanas con programa, por defecto 2) y programa_estado.json
 """
-import argparse, collections, datetime as dt, json, os, sys
+import argparse, collections, datetime as dt, json, os, re, sys
 import openpyxl
 
 ap = argparse.ArgumentParser()
@@ -80,16 +80,16 @@ for r in dias:
         f = menos1(f0) if nombre == 'Noche' else f0; s = lunes(f)
         if s not in semanas: continue
         filas.append({'s': s, 'f': f, 'dia': DIAS_SEM[dt.date.fromisoformat(f).weekday()], 'turno': nombre,
-                      'horno': horno(r[19], r[1]), 'ref': rf, 'desc': str(r[3] or '').strip(), 'seg': str(r[18] or '').strip(),
+                      'horno': horno(None, r[1]) if re.fullmatch(r'H\d+', str(r[1] or '').strip().upper()) else horno(r[19], r[1]), 'ref': rf, 'desc': str(r[3] or '').strip(), 'seg': str(r[18] or '').strip(),
                       'cat': str(r[34] or '').strip(), 'prog': q})
         plan_keys.add((f, rf, nombre))
 
-real = collections.defaultdict(float); info = {}
+real = collections.defaultdict(float); real_h = collections.defaultdict(float); info = {}
 for r in siesa:
     tu = TURNO_DE.get(str(r[16] or '').strip().upper(), 'Sin turno'); f = menos1(fecha(r[2])) if tu == 'Noche' else fecha(r[2]); s = lunes(f)
     if s not in semanas: continue
     k = (f, ref(r[1]), tu)
-    real[k] += num(r[7])
+    real[k] += num(r[7]); real_h[k + (horno(r[5]),)] += num(r[7])
     info.setdefault(k, {'s': s, 'horno': horno(r[5]), 'desc': str(r[4] or '').split(' ', 1)[-1].strip(), 'seg': str(r[23] or '').strip(),
                         'cat': str(r[25] or '').strip(), 'dia': DIAS_SEM[dt.date.fromisoformat(f).weekday()]})
 
@@ -97,9 +97,20 @@ for r in siesa:
 cuenta = collections.Counter((x['f'], x['ref'], x['turno']) for x in filas)
 progk = collections.defaultdict(float)
 for x in filas: progk[(x['f'], x['ref'], x['turno'])] += x['prog']
+# 28-dic-2026: el real se cruza por horno (SIESA trae el horno de cada orden); lo de un horno que no estaba en el plan de ese
+# turno sale como "No programado" en ese horno. Si en el turno ningún renglón del plan coincide por horno, se reparte como antes.
+plan_h = {(x['f'], x['ref'], x['turno'], x['horno']) for x in filas}
+por_horno = {k[:3] for k in real_h if k in plan_h}
 for x in filas:
     k = (x['f'], x['ref'], x['turno'])
-    x['real'] = round(real.get(k, 0.0) * (x['prog'] / progk[k]) if progk[k] else 0.0, 2)
+    if k in por_horno: x['real'] = round(real_h.get(k + (x['horno'],), 0.0), 2)
+    else: x['real'] = round(real.get(k, 0.0) * (x['prog'] / progk[k]) if progk[k] else 0.0, 2)
+for k4, v in real_h.items():
+    k = k4[:3]
+    if k not in por_horno or k4 in plan_h or v <= 0: continue
+    i = info[k]
+    filas.append({'s': i['s'], 'f': k[0], 'dia': i['dia'] or DIAS_SEM[dt.date.fromisoformat(k[0]).weekday()], 'turno': k[2], 'horno': k4[3],
+                  'ref': k[1], 'desc': i['desc'], 'seg': i['seg'], 'cat': i['cat'], 'prog': 0.0, 'real': round(v, 2)})
 for k, v in real.items():
     if k in plan_keys or v <= 0: continue
     i = info[k]
