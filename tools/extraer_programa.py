@@ -64,20 +64,22 @@ wb = openpyxl.load_workbook(a.otif, read_only=True, data_only=True)
 dias = [r for r in wb['DIAS'].iter_rows(min_row=2, values_only=True) if r and fecha(r[0])]
 siesa = [r for r in wb['SIESA'].iter_rows(min_row=2, values_only=True) if r and r[0] and fecha(r[2])]
 
-semanas = sorted({lunes(fecha(r[0])) for r in dias if fecha(r[0])} | {lunes(menos1(fecha(r[0]))) for r in dias if fecha(r[0]) and num(r[6]) > 0})[-a.semanas:]
+# 29-dic-2026 (usuario): la noche se MUESTRA en el día en que empieza, pero queda en la semana de la fecha de planta/Siesa (día en que termina).
+# Así la noche del domingo 10 p. m. (que abre la semana) sale como Domingo dentro de la semana que empieza el lunes siguiente.
+semanas = sorted({lunes(fecha(r[0])) for r in dias if fecha(r[0])})[-a.semanas:]
 errores = []
 filas = []
 plan_keys = set()
 for r in dias:
     f0 = fecha(r[0]); rf = ref(r[2]); tot = num(r[4])
-    if lunes(f0) not in semanas and lunes(menos1(f0)) not in semanas: continue
+    if lunes(f0) not in semanas: continue
     suma = sum(num(r[c]) for _, c, _ in TURNOS)
     if abs(suma - tot) > 0.5:
         errores.append(f'DIAS {f} {r[1]} {rf}: turnos {suma:.0f} ≠ total {tot:.0f}')
     for nombre, c, cod in TURNOS:
         q = num(r[c])
         if q <= 0: continue
-        f = menos1(f0) if nombre == 'Noche' else f0; s = lunes(f)
+        f = menos1(f0) if nombre == 'Noche' else f0; s = lunes(f0)
         if s not in semanas: continue
         filas.append({'s': s, 'f': f, 'dia': DIAS_SEM[dt.date.fromisoformat(f).weekday()], 'turno': nombre,
                       'horno': horno(None, r[1]) if re.fullmatch(r'H\d+', str(r[1] or '').strip().upper()) else horno(r[19], r[1]), 'ref': rf, 'desc': str(r[3] or '').strip(), 'seg': str(r[18] or '').strip(),
@@ -86,7 +88,7 @@ for r in dias:
 
 real = collections.defaultdict(float); real_h = collections.defaultdict(float); info = {}
 for r in siesa:
-    tu = TURNO_DE.get(str(r[16] or '').strip().upper(), 'Sin turno'); f = menos1(fecha(r[2])) if tu == 'Noche' else fecha(r[2]); s = lunes(f)
+    tu = TURNO_DE.get(str(r[16] or '').strip().upper(), 'Sin turno'); f = menos1(fecha(r[2])) if tu == 'Noche' else fecha(r[2]); s = lunes(fecha(r[2]))
     if s not in semanas: continue
     k = (f, ref(r[1]), tu)
     real[k] += num(r[7]); real_h[k + (horno(r[5]),)] += num(r[7])
@@ -132,7 +134,7 @@ orden = {'Mañana': 0, 'Tarde': 1, 'Noche': 2, 'Sin turno': 3}  # la noche empie
 filas.sort(key=lambda x: (x['f'], orden.get(x['turno'], 9), x['horno'], x['ref']))
 
 # validación del real contra SIESA
-tot_siesa = sum(num(r[7]) for r in siesa if lunes(menos1(fecha(r[2])) if TURNO_DE.get(str(r[16] or '').strip().upper()) == 'Noche' else fecha(r[2])) in semanas)
+tot_siesa = sum(num(r[7]) for r in siesa if lunes(fecha(r[2])) in semanas)
 tot_real = sum(x['real'] for x in filas)
 if abs(tot_siesa - tot_real) > 1:
     errores.append(f'real {tot_real:,.0f} ≠ SIESA {tot_siesa:,.0f}')
